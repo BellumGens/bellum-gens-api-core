@@ -1,119 +1,103 @@
+using BellumGens.Api.Core.Localization;
 using BellumGens.Api.Core.Models;
-using System;
 using System.Linq;
 using System.Net;
 using System.Text;
 
 namespace BellumGens.Api.Core.Providers
 {
-	/// <summary>Customer emails for the shop in Bulgarian and English, selected by the order language.</summary>
+	/// <summary>Customer emails for the shop, in the language the order was placed in (see <see cref="ServerText"/>).</summary>
 	public static class ShopEmailTemplates
 	{
 		public static (string Subject, string Body) OrderConfirmation(ShopOrder order, ShopOptions options)
 		{
-			bool bg = IsBulgarian(order);
+			string lang = SupportedLanguages.Normalize(order.Language);
 			bool cashOnDelivery = order.PaymentMethod == PaymentMethod.CashOnDelivery;
-			string subject = bg
-				? (cashOnDelivery ? $"Поръчка {order.OrderNumber} е приета" : $"Поръчка {order.OrderNumber} е платена успешно")
-				: $"Order {order.OrderNumber} is confirmed";
+			string subject = ServerText.FormatPlain(cashOnDelivery ? "Shop_SubjectCashOnDelivery" : "Shop_SubjectPaid", lang, order.OrderNumber);
 
 			StringBuilder body = new();
-			body.Append(Greeting(order, bg));
-			if (cashOnDelivery)
-			{
-				string total = Money(order.Total, order.Currency);
-				body.Append(bg
-					? $"<p>Получихме поръчка <b>{order.OrderNumber}</b>. Благодарим ви! Ще платите <b>{total}</b> на куриера при доставка (наложен платеж).</p>"
-					: $"<p>We received order <b>{order.OrderNumber}</b>. Thank you! You will pay <b>{total}</b> to the courier on delivery.</p>");
-			}
-			else
-			{
-				body.Append(bg
-					? $"<p>Получихме плащането за поръчка <b>{order.OrderNumber}</b>. Благодарим ви!</p>"
-					: $"<p>We received your payment for order <b>{order.OrderNumber}</b>. Thank you!</p>");
-			}
-			body.Append(order.DeliveryMethod == DeliveryMethod.EventPickup
-				? (bg ? "<p>Поръчката може да бъде получена на място на следващото ни събитие. Ще се свържем с вас за подробности.</p>"
-					  : "<p>Your order can be collected at our next event. We will contact you with the details.</p>")
-				: (bg ? "<p>Ще ви уведомим по имейл, когато поръчката бъде изпратена с куриер.</p>"
-					  : "<p>We will email you again when the order is handed to the courier.</p>"));
-			AppendSummary(body, order, bg);
+			body.Append(Greeting(order, lang));
+			body.Append(cashOnDelivery
+				? Paragraph("Shop_ReceivedCashOnDelivery", lang, order.OrderNumber, Money(order.Total, order.Currency))
+				: Paragraph("Shop_ReceivedPaid", lang, order.OrderNumber));
+			body.Append(Paragraph(order.DeliveryMethod == DeliveryMethod.EventPickup ? "Shop_EventPickup" : "Shop_CourierNotice", lang));
+			AppendSummary(body, order, lang);
 			if (order.DeliveryMethod == DeliveryMethod.Courier)
 			{
-				body.Append(bg ? "<p><b>Адрес за доставка:</b> " : "<p><b>Shipping address:</b> ");
+				body.Append("<p><b>").Append(Text("Shop_ShippingAddress", lang)).Append("</b> ");
 				body.Append(Encode($"{order.StreetAddress}, {order.PostalCode} {order.City}, {order.Country}".Replace("  ", " ")));
 				body.Append("</p>");
 			}
-			AppendFooter(body, order, options, bg);
+			AppendFooter(body, order, options, lang);
 			return (subject, body.ToString());
 		}
 
 		public static (string Subject, string Body) OrderShipped(ShopOrder order, ShopOptions options)
 		{
-			bool bg = IsBulgarian(order);
-			string subject = bg
-				? $"Поръчка {order.OrderNumber} е изпратена"
-				: $"Order {order.OrderNumber} has shipped";
+			string lang = SupportedLanguages.Normalize(order.Language);
+			string subject = ServerText.FormatPlain("Shop_SubjectShipped", lang, order.OrderNumber);
 
 			StringBuilder body = new();
-			body.Append(Greeting(order, bg));
-			body.Append(bg
-				? $"<p>Вашата поръчка <b>{order.OrderNumber}</b> беше предадена на куриера.</p>"
-				: $"<p>Your order <b>{order.OrderNumber}</b> has been handed to the courier.</p>");
+			body.Append(Greeting(order, lang));
+			body.Append(Paragraph("Shop_Shipped", lang, order.OrderNumber));
 			if (!string.IsNullOrWhiteSpace(order.TrackingNumber))
 			{
-				body.Append(bg
-					? $"<p>Номер за проследяване: <b>{Encode(order.TrackingNumber)}</b></p>"
-					: $"<p>Tracking number: <b>{Encode(order.TrackingNumber)}</b></p>");
+				body.Append(Paragraph("Shop_TrackingNumber", lang, order.TrackingNumber));
 			}
 			if (order.PaymentMethod == PaymentMethod.CashOnDelivery)
 			{
-				string total = Money(order.Total, order.Currency);
-				body.Append(bg
-					? $"<p>Моля, подгответе <b>{total}</b> за куриера (наложен платеж).</p>"
-					: $"<p>Please have <b>{total}</b> ready for the courier, who collects the payment on delivery.</p>");
+				body.Append(Paragraph("Shop_CashOnDeliveryReminder", lang, Money(order.Total, order.Currency)));
 			}
-			AppendSummary(body, order, bg);
-			AppendFooter(body, order, options, bg);
+			AppendSummary(body, order, lang);
+			AppendFooter(body, order, options, lang);
 			return (subject, body.ToString());
 		}
 
-		private static string Greeting(ShopOrder order, bool bg)
+		private static string Greeting(ShopOrder order, string lang)
 		{
-			string name = Encode($"{order.FirstName} {order.LastName}".Trim());
-			return bg ? $"<p>Здравейте {name},</p>" : $"<p>Hello {name},</p>";
+			return Paragraph("Shop_Greeting", lang, $"{order.FirstName} {order.LastName}".Trim());
 		}
 
-		private static void AppendSummary(StringBuilder body, ShopOrder order, bool bg)
+		private static void AppendSummary(StringBuilder body, ShopOrder order, string lang)
 		{
-			body.Append(bg ? "<p><b>Детайли за поръчката:</b></p><ul>" : "<p><b>Order details:</b></p><ul>");
+			body.Append("<p><b>").Append(Text("Shop_OrderDetails", lang)).Append("</b></p><ul>");
 			foreach (OrderItem item in order.Items.OrderBy(i => i.Id))
 			{
 				string variant = string.IsNullOrEmpty(item.VariantName) ? "" : $" ({Encode(item.VariantName)})";
 				body.Append($"<li>{item.Quantity} × {Encode(item.ProductName)}{variant} — {Money(item.LineTotal, order.Currency)}</li>");
 			}
 			body.Append("</ul>");
-			body.Append(bg ? "<p>Междинна сума: " : "<p>Subtotal: ").Append(Money(order.Subtotal, order.Currency)).Append("</p>");
+			body.Append("<p>").Append(Text("Shop_Subtotal", lang)).Append(' ').Append(Money(order.Subtotal, order.Currency)).Append("</p>");
 			if (order.DiscountTotal > 0)
 			{
 				string promo = string.IsNullOrEmpty(order.PromoCode) ? "" : $" ({Encode(order.PromoCode)})";
-				body.Append(bg ? $"<p>Отстъпка{promo}: -" : $"<p>Discount{promo}: -").Append(Money(order.DiscountTotal, order.Currency)).Append("</p>");
+				body.Append("<p>").Append(Text("Shop_Discount", lang)).Append(promo).Append(": -").Append(Money(order.DiscountTotal, order.Currency)).Append("</p>");
 			}
 			if (order.DeliveryMethod == DeliveryMethod.Courier)
 			{
 				body.Append(order.ShippingCost > 0
-					? (bg ? "<p>Доставка: " : "<p>Shipping: ") + Money(order.ShippingCost, order.Currency) + "</p>"
-					: (bg ? "<p>Безплатна доставка</p>" : "<p>Free shipping</p>"));
+					? $"<p>{Text("Shop_Shipping", lang)} {Money(order.ShippingCost, order.Currency)}</p>"
+					: $"<p>{Text("Shop_FreeShipping", lang)}</p>");
 			}
-			body.Append(bg ? "<p><b>Обща сума: " : "<p><b>Total: ").Append(Money(order.Total, order.Currency)).Append("</b></p>");
+			body.Append("<p><b>").Append(Text("Shop_Total", lang)).Append(' ').Append(Money(order.Total, order.Currency)).Append("</b></p>");
 		}
 
-		private static void AppendFooter(StringBuilder body, ShopOrder order, ShopOptions options, bool bg)
+		private static void AppendFooter(StringBuilder body, ShopOrder order, ShopOptions options, string lang)
 		{
-			string lang = bg ? "bg" : "en";
 			string url = $"{options.StorefrontUrl?.TrimEnd('/')}/{lang}/shop/order/{order.Id}";
-			body.Append($"<p><a href=\"{url}\" target=\"_blank\">{(bg ? "Преглед на поръчката" : "View your order")}</a></p>");
-			body.Append(bg ? "<p>Поздрави от екипа на Bellum Gens!</p>" : "<p>Cheers from the Bellum Gens team!</p>");
+			body.Append($"<p><a href=\"{Encode(url)}\" target=\"_blank\">{Text("Shop_ViewOrder", lang)}</a></p>");
+			body.Append(Paragraph("Shop_SignOff", lang));
+		}
+
+		/// <summary>A text whose placeholders are filled with HTML-encoded values.</summary>
+		private static string Text(string key, string lang, params object[] args)
+		{
+			return args.Length == 0 ? ServerText.Get(key, lang) : ServerText.Format(key, lang, args);
+		}
+
+		private static string Paragraph(string key, string lang, params object[] args)
+		{
+			return $"<p>{Text(key, lang, args)}</p>";
 		}
 
 		private static string Money(decimal amount, string currency)
@@ -124,11 +108,6 @@ namespace BellumGens.Api.Core.Providers
 		private static string Encode(string value)
 		{
 			return WebUtility.HtmlEncode(value ?? string.Empty);
-		}
-
-		private static bool IsBulgarian(ShopOrder order)
-		{
-			return string.Equals(order.Language, "bg", StringComparison.OrdinalIgnoreCase);
 		}
 	}
 }

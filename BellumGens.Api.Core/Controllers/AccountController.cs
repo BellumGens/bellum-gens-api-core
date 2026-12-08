@@ -7,6 +7,7 @@ using System.Linq;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Mvc;
+using BellumGens.Api.Core.Localization;
 using BellumGens.Api.Core.Models;
 using BellumGens.Api.Core.Providers;
 using Microsoft.AspNetCore.Identity;
@@ -20,7 +21,6 @@ namespace BellumGens.Api.Controllers
 	[Authorize]
 	public class AccountController : BaseController
 	{
-		private const string emailConfirmation = "Greetings,<br /><br />You have updated your account information on <a href='https://bellumgens.com' target='_blank'>bellumgens.com</a> with your email address.<br /><br />To confirm your email address click on this <a href='{0}' target='_blank'>link</a>.<br /><br />The Bellum Gens team<br /><br /><a href='https://bellumgens.com' target='_blank'>https://bellumgens.com</a>";
 		private readonly ISteamService _steamService;
 		private readonly IBattleNetService _battleNetService;
 
@@ -87,7 +87,7 @@ namespace BellumGens.Api.Controllers
 				model.ExternalLogins = logins.Select(t => t.LoginProvider).ToList();
 				return Ok(model);
 			}
-			return Unauthorized("Have to login first");
+			return Unauthorized(ApiMessages.SignInRequired);
 		}
 
 		[Route("UserNotifications")]
@@ -123,11 +123,11 @@ namespace BellumGens.Api.Controllers
 				catch (DbUpdateException e)
 				{
 					System.Diagnostics.Trace.TraceInformation("Email subscription exception: " + e.Message);
-					return Ok(new { message = "Already subscribed..." });
+					return Ok(ApiMessages.AlreadySubscribed);
 				}
-				return Ok(new { message = "Subscribed successfully!" });
+				return Ok(ApiMessages.Subscribed);
 			}
-			return BadRequest("Email is not valid");
+			return BadRequest(ApiMessages.InvalidEmail);
 		}
 
 		[HttpPost]
@@ -137,7 +137,7 @@ namespace BellumGens.Api.Controllers
 			var signupDeadline = new DateTime(2025, 12, 18, 16, 0, 0, DateTimeKind.Utc);
 			if (DateTime.UtcNow > signupDeadline)
 			{
-				return BadRequest("Early bird signup period has ended.");
+				return BadRequest(ApiMessages.EarlyBirdClosed);
 			}
 			if (ModelState.IsValid)
 			{
@@ -151,11 +151,11 @@ namespace BellumGens.Api.Controllers
 				catch (DbUpdateException e)
 				{
 					System.Diagnostics.Trace.TraceInformation("Early bird subscription exception: " + e.Message);
-					return Ok(new { message = "Already signed-up..." });
+					return Ok(ApiMessages.AlreadySignedUp);
 				}
-				return Ok(new { message = "Subscribed successfully!" });
+				return Ok(ApiMessages.Subscribed);
 			}
-			return BadRequest("Email is not valid");
+			return BadRequest(ApiMessages.InvalidEmail);
 		}
 
 		[HttpGet]
@@ -183,11 +183,11 @@ namespace BellumGens.Api.Controllers
 				catch (DbUpdateException e)
 				{
 					System.Diagnostics.Trace.TraceError("Email sub unsubscribe error: " + e.Message);
-					return BadRequest("Something went wrong");
+					return BadRequest(ApiMessages.Generic);
 				}
 				return Redirect(CORSConfig.returnOrigin + "/emailconfirm/unsubscribed");
 			}
-			return BadRequest("Couldn't find the subscription...");
+			return BadRequest(ApiMessages.SubscriptionNotFound);
 		}
 
 		[Route("UserInfo")]
@@ -210,7 +210,7 @@ namespace BellumGens.Api.Controllers
 			catch (Exception e)
 			{
 				System.Diagnostics.Trace.TraceError("UserInfo update error: " + e.Message);
-				return BadRequest("Something went wrong...");
+				return BadRequest(ApiMessages.Generic);
 			}
 			return Ok(new { newEmail, email = user.Email });
 		}
@@ -266,7 +266,7 @@ namespace BellumGens.Api.Controllers
 
 			if (result.IsLockedOut)
 			{
-				return BadRequest("Account temporarily locked due to too many failed login attempts. Please try again in a few minutes.");
+				return BadRequest(ApiMessages.AccountLockedOut);
 			}
 
 			if (result.Succeeded)
@@ -297,7 +297,7 @@ namespace BellumGens.Api.Controllers
 				model.ExternalLogins = logins.Select(t => t.LoginProvider).ToList();
 				return Ok(model);
 			}
-			return BadRequest("Invalid username or password, or email not verified.");
+			return BadRequest(ApiMessages.InvalidLogin);
 		}
 
 		// POST api/Account/Logout
@@ -317,7 +317,7 @@ namespace BellumGens.Api.Controllers
 
 			if (user.Id != userid)
 			{
-				return BadRequest("User account mismatch...");
+				return BadRequest(ApiMessages.AccountMismatch);
 			}
 			await _signInManager.SignOutAsync();
 
@@ -346,7 +346,7 @@ namespace BellumGens.Api.Controllers
 			catch (DbUpdateException e)
 			{
 				System.Diagnostics.Trace.TraceError("User account delete error: " + e.Message);
-				return BadRequest("Something went wrong...");
+				return BadRequest(ApiMessages.Generic);
 			}
 			return Ok();
 		}
@@ -366,7 +366,7 @@ namespace BellumGens.Api.Controllers
 				IdentityResult register = await Register(model);
 				if (!register.Succeeded)
 				{
-					return GetErrorResult(register);
+					return IdentityProblem(register);
 				}
 				return Ok();
 			}
@@ -377,7 +377,7 @@ namespace BellumGens.Api.Controllers
 
 			if (!result.Succeeded)
 			{
-				return GetErrorResult(result);
+				return IdentityProblem(result);
 			}
 
 			if (user.UserName != model.UserName)
@@ -386,7 +386,7 @@ namespace BellumGens.Api.Controllers
 				result = await _userManager.UpdateAsync(user);
 				if (!result.Succeeded)
 				{
-					return GetErrorResult(result);
+					return IdentityProblem(result);
 				}
 			}
 
@@ -439,7 +439,8 @@ namespace BellumGens.Api.Controllers
 				result = await AddLogin(userId, info);
 				if (!result.Succeeded)
 				{
-					string loginError = result.Errors.First().Description;
+					// The client translates the Identity error code (LoginAlreadyAssociated...) into its message.
+					string loginError = Uri.EscapeDataString(result.Errors.FirstOrDefault()?.Code ?? string.Empty);
 					return Redirect(returnHost + "/unauthorized/" + loginError);
 				}
 				return Redirect(returnHost + returnPath);
@@ -686,7 +687,7 @@ namespace BellumGens.Api.Controllers
 					{
 						string code = await _userManager.GenerateEmailConfirmationTokenAsync(user);
 						var callbackUrl = Url.RouteUrl("ConfirmEmail", new { userId = user.Id, code }, Request.Scheme);
-						await _sender.SendEmailAsync(info.Email, "Confirm your email", string.Format(emailConfirmation, callbackUrl));
+						await SendConfirmationEmail(info.Email, callbackUrl);
 					}
 					catch (Exception e)
 					{
@@ -701,31 +702,14 @@ namespace BellumGens.Api.Controllers
 		{
 			string code = await _userManager.GenerateChangeEmailTokenAsync(user, newEmail);
 			var callbackUrl = Url.ActionLink("ConfirmEmailChange", "Account", new { userId = user.Id, email = newEmail, code });
-			await _sender.SendEmailAsync(newEmail, "Confirm your email", string.Format(emailConfirmation, callbackUrl));
+			await SendConfirmationEmail(newEmail, callbackUrl);
 		}
 
-		private IActionResult GetErrorResult(IdentityResult result)
+		/// <summary>Sends the email address confirmation in the language of the request.</summary>
+		private Task SendConfirmationEmail(string email, string callbackUrl)
 		{
-			if (!result.Succeeded)
-			{
-				if (result.Errors != null)
-				{
-					foreach (IdentityError error in result.Errors)
-					{
-						ModelState.AddModelError("", error.Description);
-					}
-				}
-
-				if (ModelState.IsValid)
-				{
-					// No ModelState errors are available to send, so just return an empty BadRequest.
-					return BadRequest();
-				}
-
-				return BadRequest(ModelState);
-			}
-
-			return null;
+			string lang = SupportedLanguages.Current;
+			return _sender.SendEmailAsync(email, ServerText.Get("ConfirmEmail_Subject", lang), ServerText.Format("ConfirmEmail_Body", lang, callbackUrl));
 		}
 
 		private static bool ValidateReturnURL(string returnUrl)

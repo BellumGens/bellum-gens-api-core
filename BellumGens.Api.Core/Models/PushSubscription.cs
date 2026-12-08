@@ -1,5 +1,7 @@
-﻿using System;
+﻿using BellumGens.Api.Core.Localization;
+using System;
 using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 using System.Text.Json;
 
@@ -16,6 +18,10 @@ namespace BellumGens.Api.Core.Models
 		public string P256dh { get; set; }
 
 		public string Auth { get; set; }
+
+		/// <summary>The language of the app that subscribed, which the notifications are written in.</summary>
+		[MaxLength(10)]
+		public string Language { get; set; }
 
 		[ForeignKey("UserId")]
 		public virtual ApplicationUser User { get; set; }
@@ -37,129 +43,51 @@ namespace BellumGens.Api.Core.Models
 		}
 	}
 
+	/// <summary>
+	/// A push notification, written in the <c>language</c> of the subscription it goes to (see <see cref="ServerText"/>).
+	/// </summary>
 	public class BellumGensNotificationWrapper
 	{
-		public BellumGensNotificationWrapper(TeamInvite invite)
+		public BellumGensNotificationWrapper(TeamInvite invite, string language)
 		{
-			Notification = new BellumGensNotification()
-			{
-				Title = $"You have been invited to join team {invite.TeamInfo?.TeamName}",
-				Icon = invite.TeamInfo?.TeamAvatar,
-				Data = invite.TeamId,
-				Renotify = true,
-				Actions = new List<BellumGensNotificationAction>()
-				{
-					new BellumGensNotificationAction()
-					{
-						Action = "viewteam",
-						Title = "View team"
-					}
-				}
-			};
+			Notification = Create(language, ServerText.FormatPlain("Push_TeamInvite", language, invite.TeamInfo?.TeamName),
+				invite.TeamInfo?.TeamAvatar, invite.TeamId, "viewteam", "Push_ViewTeam");
 		}
 
-		public BellumGensNotificationWrapper(TeamInvite invite, NotificationState state)
+		public BellumGensNotificationWrapper(TeamInvite invite, NotificationState state, string language)
 		{
 			if (state == NotificationState.Accepted)
 			{
-				Notification = new BellumGensNotification()
-				{
-					Title = $"{invite.InvitedUser?.UserName} has accepted your invitation to join {invite.TeamInfo?.TeamName}!",
-					Icon = invite.InvitedUser?.CSGODetails?.AvatarFull,
-					Data = invite.InvitedUserId,
-					Renotify = true,
-					Actions = new List<BellumGensNotificationAction>()
-					{
-						new BellumGensNotificationAction()
-						{
-							Action = "viewuser",
-							Title = "View player"
-						}
-					}
-				};
+				Notification = Create(language, ServerText.FormatPlain("Push_InviteAccepted", language, invite.InvitedUser?.UserName, invite.TeamInfo?.TeamName),
+					invite.InvitedUser?.CSGODetails?.AvatarFull, invite.InvitedUserId, "viewuser", "Push_ViewPlayer");
 			}
 		}
 
-		public BellumGensNotificationWrapper(TeamApplication application)
+		public BellumGensNotificationWrapper(TeamApplication application, string language)
 		{
-			Notification = new BellumGensNotification()
-			{
-				Title = $"{application.User?.UserName} has applied to join {application.Team?.TeamName}",
-				Icon = application.User?.CSGODetails?.AvatarFull,
-				Data = application.ApplicantId,
-				Renotify = true,
-				Actions = new List<BellumGensNotificationAction>()
-				{
-					new BellumGensNotificationAction()
-					{
-						Action = "viewuser",
-						Title = "View player"
-					}
-				}
-			};
+			Notification = Create(language, ServerText.FormatPlain("Push_TeamApplication", language, application.User?.UserName, application.Team?.TeamName),
+				application.User?.CSGODetails?.AvatarFull, application.ApplicantId, "viewuser", "Push_ViewPlayer");
 		}
 
-		public BellumGensNotificationWrapper(TeamApplication application, NotificationState state)
+		public BellumGensNotificationWrapper(TeamApplication application, NotificationState state, string language)
 		{
 			if (state == NotificationState.Accepted)
 			{
-				Notification = new BellumGensNotification()
-				{
-					Title = $"You have been accepted to join team {application.Team?.TeamName}",
-					Icon = application.Team?.TeamAvatar,
-					Data = application.TeamId,
-					Renotify = true,
-					Actions = new List<BellumGensNotificationAction>()
-					{
-						new BellumGensNotificationAction()
-						{
-							Action = "viewteam",
-							Title = "View team"
-						}
-					}
-				};
+				Notification = Create(language, ServerText.FormatPlain("Push_ApplicationAccepted", language, application.Team?.TeamName),
+					application.Team?.TeamAvatar, application.TeamId, "viewteam", "Push_ViewTeam");
 			}
 		}
 
-		public BellumGensNotificationWrapper(StrategyComment comment)
+		public BellumGensNotificationWrapper(StrategyComment comment, string language)
 		{
-			Notification = new BellumGensNotification()
-			{
-				Title = $"New comments on your strategy",
-				Icon = comment.UserAvatar,
-				Data = comment.StratId,
-				Renotify = true,
-				Actions = new List<BellumGensNotificationAction>()
-				{
-					new BellumGensNotificationAction()
-					{
-						Action = "viewstrategy",
-						Title = "View comments"
-					}
-				}
-			};
+			Notification = Create(language, ServerText.Get("Push_StrategyComments", language),
+				comment.UserAvatar, comment.StratId, "viewstrategy", "Push_ViewComments");
 		}
 
-		public BellumGensNotificationWrapper(TournamentApplication application, string callbackUrl)
+		public BellumGensNotificationWrapper(TournamentApplication application, string callbackUrl, string language)
 		{
-			Notification = new BellumGensNotification()
-			{
-				Title = "Time to check-in",
-				Icon = "https://bellumgens.com/assets/login/bge-white-2024.svg",
-				Renotify = true,
-				Actions = new List<BellumGensNotificationAction>()
-				{
-					new BellumGensNotificationAction()
-					{
-						Action = "checkin",
-						Title = "Check in"
-					}
-				},
-				Data = new
-				{
-					callbackUrl
-				}
-			};
+			Notification = Create(language, ServerText.Get("Push_Checkin", language),
+				"https://bellumgens.com/assets/login/bge-white-2024.svg", new { callbackUrl }, "checkin", "Push_CheckIn");
 		}
 
 		public BellumGensNotification Notification { get; set; }
@@ -167,6 +95,26 @@ namespace BellumGens.Api.Core.Models
 		public override string ToString()
 		{
 			return JsonSerializer.Serialize(this);
+		}
+
+		private static BellumGensNotification Create(string language, string title, string icon, object data, string action, string actionTitleKey)
+		{
+			return new BellumGensNotification()
+			{
+				Title = title,
+				Lang = SupportedLanguages.Normalize(language),
+				Icon = icon,
+				Data = data,
+				Renotify = true,
+				Actions = new List<BellumGensNotificationAction>()
+				{
+					new BellumGensNotificationAction()
+					{
+						Action = action,
+						Title = ServerText.Get(actionTitleKey, language)
+					}
+				}
+			};
 		}
 	}
 

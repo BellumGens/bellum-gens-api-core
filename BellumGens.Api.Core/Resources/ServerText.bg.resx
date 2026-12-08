@@ -1,0 +1,141 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="ConfirmEmail_Subject" xml:space="preserve">
+    <value>Потвърди имейла си</value>
+  </data>
+  <data name="ConfirmEmail_Body" xml:space="preserve">
+    <value>&lt;p&gt;Здравей,&lt;/p&gt;&lt;p&gt;Обнови профила си в &lt;a href='https://bellumgens.com' target='_blank'&gt;bellumgens.com&lt;/a&gt; с този имейл адрес.&lt;/p&gt;&lt;p&gt;За да потвърдиш имейл адреса си, последвай този &lt;a href='{0}' target='_blank'&gt;линк&lt;/a&gt;.&lt;/p&gt;&lt;p&gt;Екипът на Bellum Gens&lt;/p&gt;&lt;p&gt;&lt;a href='https://bellumgens.com' target='_blank'&gt;https://bellumgens.com&lt;/a&gt;&lt;/p&gt;</value>
+  </data>
+  <data name="EblRegistration_Subject" xml:space="preserve">
+    <value>Регистрацията ви е получена</value>
+  </data>
+  <data name="EblRegistration_GameCounterStrike" xml:space="preserve">
+    <value>Вашата регистрация е за участие в лигата по Counter-Strike</value>
+  </data>
+  <data name="EblRegistration_GameDota2" xml:space="preserve">
+    <value>Вашата регистрация е за участие в лигата по Dota 2</value>
+  </data>
+  <data name="EblRegistration_GameStarCraft2" xml:space="preserve">
+    <value>Вашата регистрация е за участие в лигата по StarCraft II, с battle tag {0}</value>
+  </data>
+  <data name="EblRegistration_Fee" xml:space="preserve">
+    <value> (60 лв. с ДДС за лигата по StarCraft II или 300 лв. с ДДС за лигата по Counter-Strike)</value>
+  </data>
+  <data name="EblRegistration_Body" xml:space="preserve">
+    <value>&lt;p&gt;Здравей, {0},&lt;/p&gt;&lt;p&gt;Успешно получихме вашата регистрация за Esports Бизнес Лигата. В регистрацията сте посочили, че текущо работите в &lt;b&gt;{1}&lt;/b&gt;. {2}. Регистрацията ще бъде потвърдена, след като преведете таксата за участие{3}.&lt;/p&gt;&lt;p&gt;Банковата ни сметка е&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Име на банката: &lt;b&gt;{4}&lt;/b&gt;&lt;/li&gt;&lt;li&gt;Титуляр: &lt;b&gt;{5}&lt;/b&gt;&lt;/li&gt;&lt;li&gt;Сметка: &lt;b&gt;{6}&lt;/b&gt;&lt;/li&gt;&lt;li&gt;BIC: &lt;b&gt;{7}&lt;/b&gt;&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Моля, при превода посочете в основанието уникалния код, който сме генерирали за вашата регистрация: &lt;b&gt;{8}&lt;/b&gt;. Можете да намерите кода и във вашия профил на сайта ни.&lt;/p&gt;&lt;p&gt;Ако ви е нужна фактура, моля, свържете се с нас на &lt;a href='mailto:info@eb-league.com'&gt;info@eb-league.com&lt;/a&gt;!&lt;/p&gt;&lt;p&gt;Заповядайте и в нашия &lt;a href='https://discord.gg/bnTcpa9'&gt;Discord сървър&lt;/a&gt;!&lt;/p&gt;&lt;p&gt;Поздрави от екипа на Bellum Gens!&lt;/p&gt;&lt;a href='https://eb-league.com' target='_blank'&gt;https://eb-league.com&lt;/a&gt;</value>
+  </data>
+  <data name="BgeRegistration_Subject" xml:space="preserve">
+    <value>BGE: Регистрацията е получена</value>
+  </data>
+  <data name="BgeRegistration_Body" xml:space="preserve">
+    <value>&lt;p&gt;Здравей, {0},&lt;/p&gt;&lt;p&gt;Получихме регистрацията ти за {1} с battle tag {2}.&lt;/p&gt;&lt;p&gt;2 часа преди началото на мачовете ще има чекин. Не забравяй да направиш чекин навреме!&lt;/p&gt;&lt;p&gt;Благодарим ти от екипа на Bellum Gens и GL HF!&lt;/p&gt;&lt;a href='https://bellumgens.com' target='_blank'&gt;https://bellumgens.com&lt;/a&gt;</value>
+  </data>
+  <data name="Checkin_Subject" xml:space="preserve">
+    <value>BGE: Време е за чекин</value>
+  </data>
+  <data name="Checkin_Body" xml:space="preserve">
+    <value>&lt;p&gt;Здравей, {0},&lt;/p&gt;&lt;p&gt;Чекинът за {1} започна. &lt;a href='{2}' target='_blank'&gt;Използвай този линк&lt;/a&gt;, за да направиш чекин в рамките на следващия час.&lt;/p&gt;&lt;p&gt;Цялата комуникация по време на мачовете се води в нашия Discord сървър. &lt;a href='https://discord.gg/bnTcpa9' target='_blank'&gt;Присъедини се към нас там&lt;/a&gt;!&lt;/p&gt;&lt;p&gt;Благодарим ти от екипа на Bellum Gens и GL HF в мачовете!&lt;/p&gt;&lt;a href='https://bellumgens.com' target='_blank'&gt;https://bellumgens.com&lt;/a&gt;</value>
+  </data>
+  <data name="Shop_SubjectCashOnDelivery" xml:space="preserve">
+    <value>Поръчка {0} е приета</value>
+  </data>
+  <data name="Shop_SubjectPaid" xml:space="preserve">
+    <value>Поръчка {0} е платена успешно</value>
+  </data>
+  <data name="Shop_SubjectShipped" xml:space="preserve">
+    <value>Поръчка {0} е изпратена</value>
+  </data>
+  <data name="Shop_Greeting" xml:space="preserve">
+    <value>Здравейте {0},</value>
+  </data>
+  <data name="Shop_ReceivedCashOnDelivery" xml:space="preserve">
+    <value>Получихме поръчка &lt;b&gt;{0}&lt;/b&gt;. Благодарим ви! Ще платите &lt;b&gt;{1}&lt;/b&gt; на куриера при доставка (наложен платеж).</value>
+  </data>
+  <data name="Shop_ReceivedPaid" xml:space="preserve">
+    <value>Получихме плащането за поръчка &lt;b&gt;{0}&lt;/b&gt;. Благодарим ви!</value>
+  </data>
+  <data name="Shop_EventPickup" xml:space="preserve">
+    <value>Поръчката може да бъде получена на място на следващото ни събитие. Ще се свържем с вас за подробности.</value>
+  </data>
+  <data name="Shop_CourierNotice" xml:space="preserve">
+    <value>Ще ви уведомим по имейл, когато поръчката бъде изпратена с куриер.</value>
+  </data>
+  <data name="Shop_Shipped" xml:space="preserve">
+    <value>Вашата поръчка &lt;b&gt;{0}&lt;/b&gt; беше предадена на куриера.</value>
+  </data>
+  <data name="Shop_TrackingNumber" xml:space="preserve">
+    <value>Номер за проследяване: &lt;b&gt;{0}&lt;/b&gt;</value>
+  </data>
+  <data name="Shop_CashOnDeliveryReminder" xml:space="preserve">
+    <value>Моля, подгответе &lt;b&gt;{0}&lt;/b&gt; за куриера (наложен платеж).</value>
+  </data>
+  <data name="Shop_ShippingAddress" xml:space="preserve">
+    <value>Адрес за доставка:</value>
+  </data>
+  <data name="Shop_OrderDetails" xml:space="preserve">
+    <value>Детайли за поръчката:</value>
+  </data>
+  <data name="Shop_Subtotal" xml:space="preserve">
+    <value>Междинна сума:</value>
+  </data>
+  <data name="Shop_Discount" xml:space="preserve">
+    <value>Отстъпка</value>
+  </data>
+  <data name="Shop_Shipping" xml:space="preserve">
+    <value>Доставка:</value>
+  </data>
+  <data name="Shop_FreeShipping" xml:space="preserve">
+    <value>Безплатна доставка</value>
+  </data>
+  <data name="Shop_Total" xml:space="preserve">
+    <value>Обща сума:</value>
+  </data>
+  <data name="Shop_ViewOrder" xml:space="preserve">
+    <value>Преглед на поръчката</value>
+  </data>
+  <data name="Shop_SignOff" xml:space="preserve">
+    <value>Поздрави от екипа на Bellum Gens!</value>
+  </data>
+  <data name="Push_TeamInvite" xml:space="preserve">
+    <value>Поканен си да се присъединиш към отбора {0}</value>
+  </data>
+  <data name="Push_InviteAccepted" xml:space="preserve">
+    <value>{0} прие поканата ти да се присъедини към {1}!</value>
+  </data>
+  <data name="Push_TeamApplication" xml:space="preserve">
+    <value>{0} кандидатства за присъединяване към {1}</value>
+  </data>
+  <data name="Push_ApplicationAccepted" xml:space="preserve">
+    <value>Приет си в отбора {0}</value>
+  </data>
+  <data name="Push_StrategyComments" xml:space="preserve">
+    <value>Нови коментари по твоята стратегия</value>
+  </data>
+  <data name="Push_Checkin" xml:space="preserve">
+    <value>Време е за чекин</value>
+  </data>
+  <data name="Push_ViewTeam" xml:space="preserve">
+    <value>Виж отбора</value>
+  </data>
+  <data name="Push_ViewPlayer" xml:space="preserve">
+    <value>Виж играча</value>
+  </data>
+  <data name="Push_ViewComments" xml:space="preserve">
+    <value>Виж коментарите</value>
+  </data>
+  <data name="Push_CheckIn" xml:space="preserve">
+    <value>Чекин</value>
+  </data>
+</root>

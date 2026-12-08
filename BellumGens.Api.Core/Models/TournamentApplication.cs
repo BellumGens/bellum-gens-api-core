@@ -44,6 +44,10 @@ namespace BellumGens.Api.Core.Models
 
 		public TournamentApplicationState State { get; set; } = TournamentApplicationState.Pending;
 
+		/// <summary>The language the registration was made in, which the emails about it are written in. Set by the server.</summary>
+		[MaxLength(10)]
+		public string Language { get; set; }
+
 		[NotMapped]
 		public string TournamentName {
 			get

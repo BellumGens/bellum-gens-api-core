@@ -31,6 +31,29 @@ namespace BellumGens.Api.Core.Tests
 			_service = new NotificationsService(_webPushClient.Object, TestUtils.CreateAppConfiguration(), _logger.Object);
 		}
 
+		[Fact]
+		public async Task SendNotificationAsync_WritesEachSubscriptionInItsLanguage()
+		{
+			Dictionary<string, string> payloads = new();
+			_webPushClient
+				.Setup(c => c.SendNotificationAsync(It.IsAny<PushSubscription>(), It.IsAny<string>(), It.IsAny<VapidDetails>(), It.IsAny<CancellationToken>()))
+				.Callback<PushSubscription, string, VapidDetails, CancellationToken>((s, payload, _, _) => payloads[s.Endpoint] = payload)
+				.Returns(Task.CompletedTask);
+			List<BellumGensPushSubscription> subs = new()
+			{
+				new() { UserId = "user-1", Endpoint = "bg", P256dh = "p1", Auth = "a1", Language = "bg" },
+				new() { UserId = "user-1", Endpoint = "sv", P256dh = "p2", Auth = "a2", Language = "sv" },
+				new() { UserId = "user-1", Endpoint = "legacy", P256dh = "p3", Auth = "a3" }
+			};
+
+			await _service.SendNotificationAsync(subs, new StrategyComment { StratId = Guid.NewGuid() });
+
+			static string Title(string payload) => System.Text.Json.JsonDocument.Parse(payload).RootElement.GetProperty("Notification").GetProperty("Title").GetString()!;
+			Assert.Equal("Нови коментари по твоята стратегия", Title(payloads["bg"]));
+			Assert.Equal("Nya kommentarer på din strategi", Title(payloads["sv"]));
+			Assert.Equal("New comments on your strategy", Title(payloads["legacy"]));
+		}
+
 		public static TheoryData<string> Overloads => new()
 		{
 			"TeamInvite", "TeamInviteAccepted", "TeamApplication", "TeamApplicationAccepted", "StrategyComment", "TournamentApplication"

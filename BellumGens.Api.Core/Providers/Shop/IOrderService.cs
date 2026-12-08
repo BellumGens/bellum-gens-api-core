@@ -1,3 +1,4 @@
+using BellumGens.Api.Core.Localization;
 using BellumGens.Api.Core.Models;
 using System;
 using System.Collections.Generic;
@@ -42,28 +43,28 @@ namespace BellumGens.Api.Core.Providers
 
 	public class ShopValidationException : Exception
 	{
-		public ShopValidationException(string problem)
+		public ShopValidationException(ApiMessage problem)
 			: this(new[] { problem }, null)
 		{
 		}
 
-		public ShopValidationException(IEnumerable<string> problems, QuoteResult quote)
-			: base(string.Join(" ", problems))
+		public ShopValidationException(IEnumerable<ApiMessage> problems, QuoteResult quote)
+			: base(string.Join(" ", problems.Select(p => p.Message)))
 		{
 			Problems = problems.ToList();
 			Quote = quote;
 		}
 
-		public IReadOnlyList<string> Problems { get; }
+		public IReadOnlyList<ApiMessage> Problems { get; }
 
 		/// <summary>The quote that failed validation, when available, so the client can show per-line problems.</summary>
 		public QuoteResult Quote { get; }
 
 		public static ShopValidationException FromQuote(QuoteResult quote)
 		{
-			List<string> problems = quote.Lines
+			List<ApiMessage> problems = quote.Lines
 				.Where(l => l.Problem != null)
-				.Select(l => $"{l.ProductName ?? "Product"}: {l.Problem}")
+				.Select(l => ApiMessages.LineProblem(l.Problem, l.ProductName))
 				.ToList();
 			if (quote.PromoProblem != null)
 			{
@@ -71,7 +72,7 @@ namespace BellumGens.Api.Core.Providers
 			}
 			if (problems.Count == 0)
 			{
-				problems.Add("The order could not be validated.");
+				problems.Add(ApiMessages.OrderInvalid);
 			}
 			return new ShopValidationException(problems, quote);
 		}

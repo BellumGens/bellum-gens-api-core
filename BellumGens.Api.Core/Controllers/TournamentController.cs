@@ -1,4 +1,5 @@
 ﻿using BellumGens.Api.Core;
+using BellumGens.Api.Core.Localization;
 using BellumGens.Api.Core.Models;
 using BellumGens.Api.Core.Providers;
 using Microsoft.AspNetCore.Authorization;
@@ -76,11 +77,11 @@ namespace BellumGens.Api.Controllers
 				{
 					if (string.IsNullOrEmpty(application.BattleNetId))
 					{
-						return BadRequest("Моля попълнете Battle.net battle tag!");
+						return BadRequest(ApiMessages.BattleTagRequired);
 					}
 					if (await _dbContext.TournamentApplications.Where(a => a.BattleNetId == application.BattleNetId && a.TournamentId == application.TournamentId).SingleOrDefaultAsync() != null)
 					{
-						return BadRequest($"Вече има направена регистрация с battle tag {application.BattleNetId}!");
+						return BadRequest(ApiMessages.BattleTagAlreadyRegistered(application.BattleNetId));
 					}
 					user.BattleNetId ??= application.BattleNetId;
 				}
@@ -88,19 +89,19 @@ namespace BellumGens.Api.Controllers
 				{
 					if (application.TeamId == null || application.TeamId == Guid.Empty)
 					{
-						return BadRequest("Моля попълнете отбор във формата за регистрация!");
+						return BadRequest(ApiMessages.RegistrationTeamRequired);
 					}
 					if (await _dbContext.TournamentApplications.Where(a => a.TeamId == application.TeamId && a.TournamentId == application.TournamentId).SingleOrDefaultAsync() != null)
 					{
-						return BadRequest("Вече има направена регистрация за този отбор!");
+						return BadRequest(ApiMessages.TeamAlreadyRegistered);
 					}
 					if (!await _dbContext.CSGOTeams.AnyAsync(t => t.TeamId == application.TeamId && t.Game == application.Game))
 					{
-						return BadRequest("Избраният отбор не е за играта на тази лига!");
+						return BadRequest(ApiMessages.TeamWrongGame);
 					}
 					if (!await _dbContext.TeamMembers.AnyAsync(m => m.TeamId == application.TeamId && m.UserId == user.Id && m.IsAdmin) && !await UserIsTournamentAdmin())
 					{
-						return BadRequest("Само администратор на отбора може да го регистрира в лигата!");
+						return BadRequest(ApiMessages.TournamentTeamAdminRequired);
 					}
 				}
 				if (c == null && application.CompanyId != null)
@@ -112,6 +113,7 @@ namespace BellumGens.Api.Controllers
 				}
 				await application.UniqueHash(_dbContext);
 				application.UserId = user.Id;
+				application.Language = SupportedLanguages.Current;
 				if (!await UserIsTournamentAdmin())
 				{
 					application.State = TournamentApplicationState.Pending;
@@ -125,34 +127,13 @@ namespace BellumGens.Api.Controllers
 				catch (DbUpdateException e)
 				{
 					System.Diagnostics.Trace.TraceError("Tournament registration error: " + e.Message);
-					return BadRequest("Нещо се обърка...");
+					return BadRequest(ApiMessages.Generic);
 				}
 
 				try
 				{
-					string gameMsg = application.Game switch
-					{
-						Game.CSGO => "Вашата регистрация е за участие в лигата по CS:GO",
-						Game.Dota2 => "Вашата регистрация е за участие в лигата по Dota 2",
-						_ => $"Вашата регистрация е за участие в лигата по StarCraft II, с battle tag {application.BattleNetId}"
-					};
-					// There is no published fee for the Dota 2 league yet, so its email leaves the amount out.
-					string feeMsg = application.Game == Game.Dota2 ? "" : " (60лв. с ДДС за лигата по StarCraft II, или 300лв. с ДДС за лигата по CS:GO)";
-					string message = $@"Здравей, { user.UserName },
-									<p>Успешно получихме вашата регистрация за Esports Бизнес Лигата. В регистрацията сте посочили, че текущо работите в <b>{ application.CompanyId }</b>. {gameMsg}. Регистрация ще бъде потвърдена след като преведете таксата за участие{feeMsg}.</p>
-									<p>Банковата ни сметка е</p>
-									<ul>
-										<li>Име на Банката: <b>{ _appInfo.Config.Bank }</b></li>
-										<li>Титуляр: <b>{ _appInfo.Config.BankAccountOwner }</b></li>
-										<li>Сметка: <b>{ _appInfo.Config.BankAccount }</b></span></li>
-										<li>BIC: <b>{ _appInfo.Config.BIC }</b></li>
-									</ul>
-									<p>Моля при превода да сложите в основанието уникалния код, който сме генерирали за вашата регистрация: <b>{ application.Hash }</b>. Можете да намерите кода и през вашият профил на сайта ни.</p>
-									<p>Ако ви е нужна фактура, моля да се свържете с нас на <a href='mailto:info@eb-league.com'>info@eb-league.com</a>!</p>
-									<p>Заповядайте и в нашият <a href='https://discord.gg/bnTcpa9'>дискорд сървър</a>!</p>
-									<p>Поздрави от екипа на Bellum Gens!</p>
-									<a href='https://eb-league.com' target='_blank'>https://eb-league.com</a>";
-					await _sender.SendEmailAsync(application.Email, "Регистрацията ви е получена", message).ConfigureAwait(false);
+					(string subject, string message) = EblRegistrationEmail(application, user);
+					await _sender.SendEmailAsync(application.Email, subject, message).ConfigureAwait(false);
 				}
 				catch (Exception e)
 				{
@@ -160,7 +141,7 @@ namespace BellumGens.Api.Controllers
 				}
 				return Ok(application);
 			}
-			return BadRequest("Не успяхме да вилидираме информацията...");
+			return BadRequest(ApiMessages.ValidationFailed);
 		}
 
 		[HttpPut]
@@ -179,7 +160,7 @@ namespace BellumGens.Api.Controllers
 					Tournament t = await _dbContext.Tournaments.FindAsync(application.TournamentId);
 					if (t == null)
 					{
-						return BadRequest("Tournament not found.");
+						return BadRequest(ApiMessages.TournamentNotFound);
 					}
 					Company c = await _dbContext.Companies.FindAsync(application.CompanyId);
 					if (c == null && application.CompanyId != null)
@@ -191,6 +172,7 @@ namespace BellumGens.Api.Controllers
 					}
 					await application.UniqueHash(_dbContext);
 					application.UserId = user.Id;
+					application.Language = SupportedLanguages.Current;
 					if (!await UserIsTournamentAdmin())
 					{
 						application.State = TournamentApplicationState.Pending;
@@ -204,17 +186,14 @@ namespace BellumGens.Api.Controllers
 					catch (DbUpdateException e)
 					{
 						System.Diagnostics.Trace.TraceError("Tournament registration error: " + e.Message);
-						return BadRequest("Something went wrong...");
+						return BadRequest(ApiMessages.Generic);
 					}
 
 					try
 					{
-						string message = $@"Greetings, {user.UserName},
-									<p>We've received your registration for the {t.Name}, with battle tag {application.BattleNetId}.</p>
-									<p>There will be a check-in 2 hours before the matches start. Make sure you check-in on time!</p>
-									<p>Thank you from the Bellum Gens team and GLHF!</p>
-									<a href='https://bellumgens.com' target='_blank'>https://bellumgens.com</a>";
-						await _sender.SendEmailAsync(application.Email, "BGE: Registration Received", message).ConfigureAwait(false);
+						string lang = application.Language;
+						string message = ServerText.Format("BgeRegistration_Body", lang, user.UserName, t.Name, application.BattleNetId);
+						await _sender.SendEmailAsync(application.Email, ServerText.Get("BgeRegistration_Subject", lang), message).ConfigureAwait(false);
 					}
 					catch (Exception e)
 					{
@@ -230,11 +209,12 @@ namespace BellumGens.Api.Controllers
 						bool isAdmin = await UserIsTournamentAdmin();
 						if (tournamentApplication.UserId != user.Id && !isAdmin)
 						{
-							return BadRequest("You can only update your own registration.");
+							return BadRequest(ApiMessages.OwnRegistrationOnly);
 						}
 						application.UserId = tournamentApplication.UserId;
 						application.Hash = tournamentApplication.Hash;
 						application.DateSubmitted = tournamentApplication.DateSubmitted;
+						application.Language = tournamentApplication.Language;
 						if (!isAdmin)
 						{
 							application.State = tournamentApplication.State;
@@ -248,13 +228,13 @@ namespace BellumGens.Api.Controllers
 						catch (DbUpdateException e)
 						{
 							System.Diagnostics.Trace.TraceError("Tournament registration update error: " + e.Message);
-							return BadRequest("Something went wrong!");
+							return BadRequest(ApiMessages.Generic);
 						}
 						return Ok(application);
 					}
 				}
 			}
-			return BadRequest("We couldn't validate your submission...");
+			return BadRequest(ApiMessages.ValidationFailed);
 		}
 
 		[Route("UserRegistration")]
@@ -320,9 +300,9 @@ namespace BellumGens.Api.Controllers
 			catch (DbUpdateException e)
 			{
 				System.Diagnostics.Trace.TraceError("Tournament registration update error: " + e.Message);
-				return BadRequest("Something went wrong!");
+				return BadRequest(ApiMessages.Generic);
 			}
-			return Ok(new { message = $"{applications.Count} registrations have been set to pending state." });
+			return Ok(ApiMessages.RegistrationsReset(applications.Count));
 		}
 
 		[Route("SendCheckinEmails")]
@@ -350,12 +330,8 @@ namespace BellumGens.Api.Controllers
 				var (app, callbackUrl) = checkin;
 				try
 				{
-					string message = $@"Greetings, {app.FirstName},
-						<p>The checkin for {app.Tournament?.Name} is live. <a href='{callbackUrl}' target='_blank'>Use this link</a> to check in within the next 1 hour.</p>
-						<p>All live communications during the matches are performed on our discord server. <a href='https://discord.gg/bnTcpa9' target='_blank'>Join us there</a>!</p>
-						<p>Thank you from the Bellum Gens team and GL HF in your matches!</p>
-						<a href='https://bellumgens.com' target='_blank'>https://bellumgens.com</a>";
-					await _sender.SendEmailAsync(app.Email, "BGE: Time to check in", message).ConfigureAwait(false);
+					string message = ServerText.Format("Checkin_Body", app.Language, app.FirstName, app.Tournament?.Name, callbackUrl);
+					await _sender.SendEmailAsync(app.Email, ServerText.Get("Checkin_Subject", app.Language), message).ConfigureAwait(false);
 				}
 				catch (Exception e)
 				{
@@ -375,7 +351,7 @@ namespace BellumGens.Api.Controllers
 					}
 				}
 			});
-			return Ok(new { message = $"{applications.Count} emails sent" });
+			return Ok(ApiMessages.CheckinEmailsSent(applications.Count));
 		}
 
 		[HttpPut]
@@ -401,7 +377,7 @@ namespace BellumGens.Api.Controllers
 					catch (DbUpdateException e)
 					{
 						System.Diagnostics.Trace.TraceError("Tournament registration update error: " + e.Message);
-						return BadRequest("Something went wrong!");
+						return BadRequest(ApiMessages.Generic);
 					}
 					return Ok(entity);
 				}
@@ -425,9 +401,11 @@ namespace BellumGens.Api.Controllers
 				catch (DbUpdateException e)
 				{
 					System.Diagnostics.Trace.TraceError("Tournament registration update error: " + e.Message);
-					return BadRequest("Something went wrong!");
+					return BadRequest(ApiMessages.Generic);
 				}
-				return Redirect(CORSConfig.returnOrigin + "?message=Checkin successful!");
+				// The client shows the message by its code, on the site in the language of the registration.
+				string locale = entity.Language == null ? "" : "/" + entity.Language;
+				return Redirect($"{CORSConfig.returnOrigin}{locale}/?message={ApiMessages.CheckedIn.Code}");
 			}
 			return NotFound();
 		}
@@ -445,6 +423,7 @@ namespace BellumGens.Api.Controllers
 				application.Hash = entity.Hash;
 				application.TournamentId = entity.TournamentId;
 				application.DateSubmitted = entity.DateSubmitted;
+				application.Language = entity.Language;
 				_dbContext.Entry(entity).CurrentValues.SetValues(application);
 
 				try
@@ -454,7 +433,7 @@ namespace BellumGens.Api.Controllers
 				catch (DbUpdateException e)
 				{
 					System.Diagnostics.Trace.TraceError("Tournament registration update error: " + e.Message);
-					return BadRequest("Something went wrong!");
+					return BadRequest(ApiMessages.Generic);
 				}
 				return Ok(application);
 			}
@@ -553,7 +532,7 @@ namespace BellumGens.Api.Controllers
 				catch (DbUpdateException e)
 				{
 					System.Diagnostics.Trace.TraceError("Tournament registration delete error: " + e.Message);
-					return BadRequest("Something went wrong!");
+					return BadRequest(ApiMessages.Generic);
 				}
 				return Ok(id);
 			}
@@ -598,14 +577,14 @@ namespace BellumGens.Api.Controllers
 		{
 			if (!ModelState.IsValid || tournament == null)
 			{
-				return BadRequest("Invalid tournament");
+				return BadRequest(ApiMessages.InvalidTournament);
 			}
 			ApplicationUser user = await GetAuthUser();
 			if (user == null)
 			{
 				return Unauthorized();
 			}
-			string error = ValidateTournament(tournament);
+			ApiMessage error = ValidateTournament(tournament);
 			if (error != null)
 			{
 				return BadRequest(error);
@@ -627,18 +606,18 @@ namespace BellumGens.Api.Controllers
 				entity = await _dbContext.Tournaments.FindAsync(tournament.ID);
 				if (entity == null)
 				{
-					return NotFound("Tournament not found.");
+					return NotFound(ApiMessages.TournamentNotFound);
 				}
 				if (entity.CreatorId != user.Id && !isAdmin)
 				{
-					return StatusCode(StatusCodes.Status403Forbidden, "You can only edit tournaments you created.");
+					return StatusCode(StatusCodes.Status403Forbidden, ApiMessages.EditOwnTournamentOnly);
 				}
 				if (tournament.MaxParticipants != null)
 				{
 					int participants = await CountParticipants(entity.ID);
 					if (participants > tournament.MaxParticipants)
 					{
-						return BadRequest($"The tournament already has {participants} participants, more than the new limit of {tournament.MaxParticipants}.");
+						return BadRequest(ApiMessages.TournamentOverParticipantLimit(participants, tournament.MaxParticipants.Value));
 					}
 				}
 				ApplyTournamentChanges(entity, tournament, isAdmin, false);
@@ -656,7 +635,7 @@ namespace BellumGens.Api.Controllers
 			catch (DbUpdateException e)
 			{
 				System.Diagnostics.Trace.TraceError("Tournament update exception: " + e.Message);
-				return BadRequest("Something went wrong...");
+				return BadRequest(ApiMessages.Generic);
 			}
 			return Ok(entity);
 		}
@@ -673,24 +652,24 @@ namespace BellumGens.Api.Controllers
 			string code = Tournament.NormalizeInviteCode(model?.InviteCode);
 			if (string.IsNullOrEmpty(code))
 			{
-				return BadRequest("Please enter an invite code.");
+				return BadRequest(ApiMessages.InviteCodeRequired);
 			}
 			Tournament tournament = await _dbContext.Tournaments.FirstOrDefaultAsync(t => t.InviteCode == code);
 			if (tournament == null)
 			{
-				return NotFound("There is no tournament with this invite code.");
+				return NotFound(ApiMessages.InviteCodeNotFound);
 			}
 			if (!tournament.AcceptsParticipants)
 			{
-				return BadRequest("This tournament is no longer accepting participants.");
+				return BadRequest(ApiMessages.TournamentClosed);
 			}
 			if (await _dbContext.TournamentApplications.AnyAsync(a => a.TournamentId == tournament.ID && a.UserId == user.Id))
 			{
-				return BadRequest("You have already joined this tournament.");
+				return BadRequest(ApiMessages.TournamentAlreadyJoined);
 			}
 			if (tournament.MaxParticipants != null && await CountParticipants(tournament.ID) >= tournament.MaxParticipants)
 			{
-				return BadRequest("This tournament is full.");
+				return BadRequest(ApiMessages.TournamentFull);
 			}
 
 			// Dota 2 tournaments list teams and their series, so a player joins with a Dota 2 team they manage
@@ -699,19 +678,19 @@ namespace BellumGens.Api.Controllers
 			{
 				if (model.TeamId == null || model.TeamId == Guid.Empty)
 				{
-					return BadRequest("Please pick the Dota 2 team you are joining with.");
+					return BadRequest(ApiMessages.Dota2TeamRequired);
 				}
 				if (!await _dbContext.CSGOTeams.AnyAsync(t => t.TeamId == model.TeamId && t.Game == Game.Dota2))
 				{
-					return BadRequest("The selected team is not a Dota 2 team.");
+					return BadRequest(ApiMessages.NotDota2Team);
 				}
 				if (!await _dbContext.TeamMembers.AnyAsync(m => m.TeamId == model.TeamId && m.UserId == user.Id && m.IsAdmin))
 				{
-					return BadRequest("Only a team admin can enter the team in a tournament.");
+					return BadRequest(ApiMessages.TournamentTeamAdminRequired);
 				}
 				if (await _dbContext.TournamentApplications.AnyAsync(a => a.TournamentId == tournament.ID && a.TeamId == model.TeamId))
 				{
-					return BadRequest("This team has already joined the tournament.");
+					return BadRequest(ApiMessages.TeamAlreadyJoined);
 				}
 				teamId = model.TeamId;
 			}
@@ -737,7 +716,7 @@ namespace BellumGens.Api.Controllers
 			catch (DbUpdateException e)
 			{
 				System.Diagnostics.Trace.TraceError("Tournament join exception: " + e.Message);
-				return BadRequest("Something went wrong...");
+				return BadRequest(ApiMessages.Generic);
 			}
 
 			_dbContext.Entry(tournament).State = EntityState.Detached;
@@ -760,11 +739,11 @@ namespace BellumGens.Api.Controllers
 			Tournament tournament = await _dbContext.Tournaments.FindAsync(id);
 			if (tournament == null)
 			{
-				return NotFound("Tournament not found.");
+				return NotFound(ApiMessages.TournamentNotFound);
 			}
 			if (tournament.CreatorId != user.Id && !await _userManager.IsInRoleAsync(user, "admin"))
 			{
-				return StatusCode(StatusCodes.Status403Forbidden, "You can only delete tournaments you created.");
+				return StatusCode(StatusCodes.Status403Forbidden, ApiMessages.DeleteOwnTournamentOnly);
 			}
 
 			// Matches and group participants reference the tournament's groups and registrations without cascading
@@ -790,7 +769,7 @@ namespace BellumGens.Api.Controllers
 			catch (DbUpdateException e)
 			{
 				System.Diagnostics.Trace.TraceError("Tournament delete exception: " + e.Message);
-				return BadRequest("Something went wrong...");
+				return BadRequest(ApiMessages.Generic);
 			}
 			return Ok(id);
 		}
@@ -851,7 +830,7 @@ namespace BellumGens.Api.Controllers
 				Tournament active = await _dbContext.Tournaments.FirstOrDefaultAsync(t => t.Active);
 				if (active == null)
 				{
-					return BadRequest("There is no active tournament.");
+					return BadRequest(ApiMessages.NoActiveTournament);
 				}
 				group.TournamentId = active.ID;
 				_dbContext.TournamentCSGOGroups.Add(group);
@@ -864,7 +843,7 @@ namespace BellumGens.Api.Controllers
 			catch (DbUpdateException e)
 			{
 				System.Diagnostics.Trace.TraceError("Tournament group update exception: " + e.Message);
-				return BadRequest("Something went wrong...");
+				return BadRequest(ApiMessages.Generic);
 			}
 			return Ok(group);
 		}
@@ -885,7 +864,7 @@ namespace BellumGens.Api.Controllers
 				Tournament active = await _dbContext.Tournaments.FirstOrDefaultAsync(t => t.Active);
 				if (active == null)
 				{
-					return BadRequest("There is no active tournament.");
+					return BadRequest(ApiMessages.NoActiveTournament);
 				}
 				group.TournamentId = active.ID;
 				_dbContext.TournamentSC2Groups.Add(group);
@@ -898,7 +877,7 @@ namespace BellumGens.Api.Controllers
 			catch (DbUpdateException e)
 			{
 				System.Diagnostics.Trace.TraceError("Tournament group update exception: " + e.Message);
-				return BadRequest("Something went wrong...");
+				return BadRequest(ApiMessages.Generic);
 			}
 			return Ok(group);
 		}
@@ -941,11 +920,11 @@ namespace BellumGens.Api.Controllers
 					await _dbContext.Tournaments.FirstOrDefaultAsync(t => t.Active);
 				if (tournament == null)
 				{
-					return BadRequest(tournamentGiven ? "Tournament not found." : "There is no active tournament.");
+					return BadRequest(tournamentGiven ? ApiMessages.TournamentNotFound : ApiMessages.NoActiveTournament);
 				}
 				if (!HostsDota2(tournament))
 				{
-					return BadRequest("Dota 2 groups can only be added to a Dota 2 tournament.");
+					return BadRequest(ApiMessages.Dota2GroupWrongTournament);
 				}
 				group.TournamentId = tournament.ID;
 				_dbContext.TournamentDota2Groups.Add(group);
@@ -958,7 +937,7 @@ namespace BellumGens.Api.Controllers
 			catch (DbUpdateException e)
 			{
 				System.Diagnostics.Trace.TraceError("Tournament group update exception: " + e.Message);
-				return BadRequest("Something went wrong...");
+				return BadRequest(ApiMessages.Generic);
 			}
 			return Ok(entity ?? group);
 		}
@@ -980,7 +959,7 @@ namespace BellumGens.Api.Controllers
 				catch (DbUpdateException e)
 				{
 					System.Diagnostics.Trace.TraceError("Tournament group delete exception: " + e.Message);
-					return BadRequest("Something went wrong...");
+					return BadRequest(ApiMessages.Generic);
 				}
 				return Ok();
 			}
@@ -1003,7 +982,7 @@ namespace BellumGens.Api.Controllers
 				catch (DbUpdateException e)
 				{
 					System.Diagnostics.Trace.TraceError("Tournament group delete exception: " + e.Message);
-					return BadRequest("Something went wrong...");
+					return BadRequest(ApiMessages.Generic);
 				}
 				return Ok();
 			}
@@ -1040,7 +1019,7 @@ namespace BellumGens.Api.Controllers
 				catch (DbUpdateException e)
 				{
 					System.Diagnostics.Trace.TraceError("Tournament group participant add exception: " + e.Message);
-					return BadRequest("Something went wrong...");
+					return BadRequest(ApiMessages.Generic);
 				}
 				return Ok();
 			}
@@ -1064,7 +1043,7 @@ namespace BellumGens.Api.Controllers
 				catch (DbUpdateException e)
 				{
 					System.Diagnostics.Trace.TraceError("Tournament group participant add exception: " + e.Message);
-					return BadRequest("Something went wrong...");
+					return BadRequest(ApiMessages.Generic);
 				}
 				return Ok();
 			}
@@ -1086,7 +1065,7 @@ namespace BellumGens.Api.Controllers
 				catch (DbUpdateException e)
 				{
 					System.Diagnostics.Trace.TraceError("Tournament group participant delete exception: " + e.Message);
-					return BadRequest("Something went wrong...");
+					return BadRequest(ApiMessages.Generic);
 				}
 				return Ok();
 			}
@@ -1187,7 +1166,7 @@ namespace BellumGens.Api.Controllers
 			catch (DbUpdateException e)
 			{
 				System.Diagnostics.Trace.TraceError("Tournament CS:GO match update exception: " + e.Message);
-				return BadRequest("Something went wrong...");
+				return BadRequest(ApiMessages.Generic);
 			}
 			if (entity == null)
 			{
@@ -1217,7 +1196,7 @@ namespace BellumGens.Api.Controllers
 			catch (DbUpdateException e)
 			{
 				System.Diagnostics.Trace.TraceError("Tournament CS:GO match delete exception: " + e.Message);
-				return BadRequest("Something went wrong...");
+				return BadRequest(ApiMessages.Generic);
 			}
 			return Ok(entity);
 		}
@@ -1245,7 +1224,7 @@ namespace BellumGens.Api.Controllers
 			catch (DbUpdateException e)
 			{
 				System.Diagnostics.Trace.TraceError("Tournament CS:GO match map update exception: " + e.Message);
-				return BadRequest("Something went wrong...");
+				return BadRequest(ApiMessages.Generic);
 			}
 			return Ok(map);
 		}
@@ -1269,7 +1248,7 @@ namespace BellumGens.Api.Controllers
 			catch (DbUpdateException e)
 			{
 				System.Diagnostics.Trace.TraceError("Tournament CS:GO match map delete exception: " + e.Message);
-				return BadRequest("Something went wrong...");
+				return BadRequest(ApiMessages.Generic);
 			}
 			return Ok(entity);
 		}
@@ -1311,7 +1290,7 @@ namespace BellumGens.Api.Controllers
 			catch (DbUpdateException e)
 			{
 				System.Diagnostics.Trace.TraceError("Tournament StarCraft II match update exception: " + e.Message);
-				return BadRequest("Something went wrong...");
+				return BadRequest(ApiMessages.Generic);
 			}
 			if (entity == null)
 			{
@@ -1342,7 +1321,7 @@ namespace BellumGens.Api.Controllers
 			catch (DbUpdateException e)
 			{
 				System.Diagnostics.Trace.TraceError("Tournament StarCraft II match delete exception: " + e.Message);
-				return BadRequest("Something went wrong...");
+				return BadRequest(ApiMessages.Generic);
 			}
 			return Ok(entity);
 		}
@@ -1370,7 +1349,7 @@ namespace BellumGens.Api.Controllers
 			catch (DbUpdateException e)
 			{
 				System.Diagnostics.Trace.TraceError("Tournament CS:GO match map update exception: " + e.Message);
-				return BadRequest("Something went wrong...");
+				return BadRequest(ApiMessages.Generic);
 			}
 			return Ok(map);
 		}
@@ -1394,7 +1373,7 @@ namespace BellumGens.Api.Controllers
 			catch (DbUpdateException e)
 			{
 				System.Diagnostics.Trace.TraceError("Tournament CS:GO match map delete exception: " + e.Message);
-				return BadRequest("Something went wrong...");
+				return BadRequest(ApiMessages.Generic);
 			}
 			return Ok(entity);
 		}
@@ -1436,16 +1415,16 @@ namespace BellumGens.Api.Controllers
 		{
 			if (match.Team1Id == Guid.Empty || match.Team2Id == Guid.Empty || match.Team1Id == match.Team2Id)
 			{
-				return BadRequest("A Dota 2 match needs two different teams.");
+				return BadRequest(ApiMessages.Dota2MatchTeamsMustDiffer);
 			}
 			if (await _dbContext.CSGOTeams.CountAsync(t => (t.TeamId == match.Team1Id || t.TeamId == match.Team2Id) && t.Game == Game.Dota2) != 2)
 			{
-				return BadRequest("Both teams of a Dota 2 match must be Dota 2 teams.");
+				return BadRequest(ApiMessages.Dota2MatchTeamsNotDota2);
 			}
 			ICollection<Dota2MatchGame> games = match.Games ?? new List<Dota2MatchGame>();
 			if (games.Any(g => !GameTeamsBelongToMatch(g, match)))
 			{
-				return BadRequest("The Radiant team and the winner of a game must be one of the teams in the match.");
+				return BadRequest(ApiMessages.Dota2GameTeamNotInMatch);
 			}
 
 			TournamentDota2Match entity = await _dbContext.TournamentDota2Matches.Include(m => m.Games).FirstOrDefaultAsync(m => m.Id == id);
@@ -1459,23 +1438,23 @@ namespace BellumGens.Api.Controllers
 				Guid? groupTournamentId = await _dbContext.TournamentDota2Groups.Where(g => g.Id == match.GroupId).Select(g => (Guid?)g.TournamentId).FirstOrDefaultAsync();
 				if (groupTournamentId == null)
 				{
-					return BadRequest("The group of the match is not a Dota 2 group.");
+					return BadRequest(ApiMessages.Dota2GroupNotDota2);
 				}
 				// Without a tournament the series isn't listed with it, nor counted in its standings
 				match.TournamentId ??= groupTournamentId;
 				if (match.TournamentId != groupTournamentId)
 				{
-					return BadRequest("The group of the match is in another tournament.");
+					return BadRequest(ApiMessages.Dota2GroupOtherTournament);
 				}
 			}
 			Tournament tournament = match.TournamentId == null ? null : await _dbContext.Tournaments.FindAsync(match.TournamentId);
 			if (entity == null && tournament == null)
 			{
-				return BadRequest("A Dota 2 series needs a tournament.");
+				return BadRequest(ApiMessages.Dota2SeriesTournamentRequired);
 			}
 			if (tournament != null && !HostsDota2(tournament))
 			{
-				return BadRequest("Dota 2 series can only be added to a Dota 2 tournament.");
+				return BadRequest(ApiMessages.Dota2SeriesWrongTournament);
 			}
 
 			if (entity != null)
@@ -1500,7 +1479,7 @@ namespace BellumGens.Api.Controllers
 				// the score once the teams change
 				if (entity.Games.Any(g => !GameTeamsBelongToMatch(g, entity)))
 				{
-					return BadRequest("A game of the match names a team that is no longer in it. Update or remove the game along with the teams.");
+					return BadRequest(ApiMessages.Dota2GameTeamRemoved);
 				}
 				match = entity;
 			}
@@ -1518,7 +1497,7 @@ namespace BellumGens.Api.Controllers
 			catch (DbUpdateException e)
 			{
 				System.Diagnostics.Trace.TraceError("Tournament Dota 2 match update exception: " + e.Message);
-				return BadRequest("Something went wrong...");
+				return BadRequest(ApiMessages.Generic);
 			}
 
 			await _dbContext.Entry(match).Reference(m => m.Team1).LoadAsync();
@@ -1547,7 +1526,7 @@ namespace BellumGens.Api.Controllers
 			catch (DbUpdateException e)
 			{
 				System.Diagnostics.Trace.TraceError("Tournament Dota 2 match delete exception: " + e.Message);
-				return BadRequest("Something went wrong...");
+				return BadRequest(ApiMessages.Generic);
 			}
 			return Ok(entity);
 		}
@@ -1560,11 +1539,11 @@ namespace BellumGens.Api.Controllers
 			TournamentDota2Match match = await _dbContext.TournamentDota2Matches.Include(m => m.Games).FirstOrDefaultAsync(m => m.Id == game.Dota2MatchId);
 			if (match == null)
 			{
-				return NotFound("The Dota 2 match of this game was not found.");
+				return NotFound(ApiMessages.Dota2MatchNotFound);
 			}
 			if (!GameTeamsBelongToMatch(game, match))
 			{
-				return BadRequest("The Radiant team and the winner of a game must be one of the teams in the match.");
+				return BadRequest(ApiMessages.Dota2GameTeamNotInMatch);
 			}
 
 			bool hadDecidedGames = HasDecidedGames(match);
@@ -1588,7 +1567,7 @@ namespace BellumGens.Api.Controllers
 			catch (DbUpdateException e)
 			{
 				System.Diagnostics.Trace.TraceError("Tournament Dota 2 match game update exception: " + e.Message);
-				return BadRequest("Something went wrong...");
+				return BadRequest(ApiMessages.Generic);
 			}
 			return Ok(entity ?? game);
 		}
@@ -1619,7 +1598,7 @@ namespace BellumGens.Api.Controllers
 			catch (DbUpdateException e)
 			{
 				System.Diagnostics.Trace.TraceError("Tournament Dota 2 match game delete exception: " + e.Message);
-				return BadRequest("Something went wrong...");
+				return BadRequest(ApiMessages.Generic);
 			}
 			return Ok(entity);
 		}
@@ -1697,31 +1676,49 @@ namespace BellumGens.Api.Controllers
 			return await _dbContext.TournamentApplications.CountAsync(a => a.TournamentId == tournamentId && a.State != TournamentApplicationState.Banned);
 		}
 
-		private static string ValidateTournament(TournamentViewModel tournament)
+		/// <summary>The email confirming an Esports Business League registration, in the language of the registration.</summary>
+		private (string Subject, string Body) EblRegistrationEmail(TournamentApplication application, ApplicationUser user)
+		{
+			string lang = application.Language;
+			string game = application.Game switch
+			{
+				Game.CSGO => ServerText.Get("EblRegistration_GameCounterStrike", lang),
+				Game.Dota2 => ServerText.Get("EblRegistration_GameDota2", lang),
+				_ => ServerText.FormatPlain("EblRegistration_GameStarCraft2", lang, application.BattleNetId)
+			};
+			// There is no published fee for the Dota 2 league yet, so its email leaves the amount out.
+			string fee = application.Game == Game.Dota2 ? "" : ServerText.Get("EblRegistration_Fee", lang);
+			string body = ServerText.Format("EblRegistration_Body", lang,
+				user.UserName, application.CompanyId, game, fee,
+				_appInfo.Config.Bank, _appInfo.Config.BankAccountOwner, _appInfo.Config.BankAccount, _appInfo.Config.BIC, application.Hash);
+			return (ServerText.Get("EblRegistration_Subject", lang), body);
+		}
+
+		private static ApiMessage ValidateTournament(TournamentViewModel tournament)
 		{
 			if (string.IsNullOrWhiteSpace(tournament.Name))
 			{
-				return "Tournament name is required.";
+				return ApiMessages.TournamentNameRequired;
 			}
 			if (tournament.MaxParticipants != null && tournament.MaxParticipants < 2)
 			{
-				return "A tournament needs room for at least 2 participants.";
+				return ApiMessages.TournamentMinParticipants;
 			}
 			if (tournament.StartDate != null && tournament.EndDate != null && tournament.EndDate < tournament.StartDate)
 			{
-				return "The tournament can't end before it starts.";
+				return ApiMessages.TournamentEndsBeforeStart;
 			}
 			if (tournament.Game != null && !Enum.IsDefined(tournament.Game.Value))
 			{
-				return "Unknown game.";
+				return ApiMessages.UnknownGame;
 			}
 			if (tournament.Visibility != null && !Enum.IsDefined(tournament.Visibility.Value))
 			{
-				return "Unknown tournament visibility.";
+				return ApiMessages.UnknownTournamentVisibility;
 			}
 			if (tournament.Status != null && !Enum.IsDefined(tournament.Status.Value))
 			{
-				return "Unknown tournament status.";
+				return ApiMessages.UnknownTournamentStatus;
 			}
 			return null;
 		}

@@ -5,6 +5,7 @@ using System.Security.Claims;
 using System.Threading.Tasks;
 using BellumGens.Api.Controllers;
 using BellumGens.Api.Core;
+using BellumGens.Api.Core.Localization;
 using BellumGens.Api.Core.Models;
 using BellumGens.Api.Core.Providers;
 using Microsoft.AspNetCore.Authentication;
@@ -91,8 +92,7 @@ namespace BellumGens.Api.Core.Tests
 
 			var okResult = Assert.IsType<OkObjectResult>(result);
 			Assert.NotNull(okResult.Value);
-			var message = okResult.Value.GetType().GetProperty("message")?.GetValue(okResult.Value)?.ToString();
-			Assert.Equal("Subscribed successfully!", message);
+			Assert.Equal("account.subscribed", Assert.IsType<ApiMessage>(okResult.Value).Code);
 		}
 
 		[Fact]
@@ -727,7 +727,7 @@ namespace BellumGens.Api.Core.Tests
 			var user = new ApplicationUser { Id = "add-login-user", UserName = "addlogin" };
 			_mockUserManager.Setup(m => m.FindByIdAsync("add-login-user")).ReturnsAsync(user);
 			_mockUserManager.Setup(m => m.AddLoginAsync(user, It.IsAny<UserLoginInfo>()))
-				.ReturnsAsync(IdentityResult.Failed(new IdentityError { Description = "taken" }));
+				.ReturnsAsync(IdentityResult.Failed(new ApiIdentityErrorDescriber().LoginAlreadyAssociated()));
 
 			var controller = CreateController(dbContext);
 			TestUtils.SetupControllerContext(controller, TestUtils.CreateAuthenticatedUser("add-login-user"));
@@ -735,7 +735,7 @@ namespace BellumGens.Api.Core.Tests
 			var result = await controller.ExternalCallback(returnUrl: returnUrl, userId: "add-login-user");
 
 			var redirectResult = Assert.IsType<RedirectResult>(result);
-			Assert.Equal(CORSConfig.returnOrigin + "/unauthorized/taken", redirectResult.Url);
+			Assert.Equal(CORSConfig.returnOrigin + "/unauthorized/LoginAlreadyAssociated", redirectResult.Url);
 		}
 
 		[Fact]
@@ -929,7 +929,7 @@ namespace BellumGens.Api.Core.Tests
 			_mockSignInManager.Setup(m => m.GetExternalLoginInfoAsync(It.IsAny<string>())).ReturnsAsync(info);
 			_mockUserManager.Setup(m => m.FindByIdAsync(userId)).ReturnsAsync(user);
 			_mockUserManager.Setup(m => m.AddLoginAsync(user, It.IsAny<UserLoginInfo>()))
-				.ReturnsAsync(IdentityResult.Failed(new IdentityError { Description = "LoginAlreadyAssociated" }));
+				.ReturnsAsync(IdentityResult.Failed(new ApiIdentityErrorDescriber().LoginAlreadyAssociated()));
 
 			var controller = CreateController(dbContext);
 			TestUtils.SetupControllerContext(controller, TestUtils.CreateAuthenticatedUser(userId));
@@ -1336,7 +1336,7 @@ namespace BellumGens.Api.Core.Tests
 			var result = await controller.Login(new LoginBindingModel { UserName = "baduser", Password = "wrongpass" });
 
 			var badRequest = Assert.IsType<BadRequestObjectResult>(result);
-			Assert.Equal("Invalid username or password, or email not verified.", badRequest.Value);
+			Assert.Equal("account.invalidLogin", TestUtils.ProblemCode(badRequest.Value));
 			_mockSignInManager.Verify(m => m.PasswordSignInAsync("baduser", "wrongpass", false, true), Times.Once);
 		}
 
@@ -1353,8 +1353,7 @@ namespace BellumGens.Api.Core.Tests
 			var result = await controller.Login(new LoginBindingModel { UserName = "lockeduser", Password = "Password123!" });
 
 			var badRequest = Assert.IsType<BadRequestObjectResult>(result);
-			var message = Assert.IsType<string>(badRequest.Value);
-			Assert.Contains("temporarily locked", message);
+			Assert.Equal("account.lockedOut", TestUtils.ProblemCode(badRequest.Value));
 			_mockUserManager.Verify(m => m.FindByNameAsync(It.IsAny<string>()), Times.Never);
 		}
 
@@ -1628,15 +1627,16 @@ namespace BellumGens.Api.Core.Tests
 
 			_mockUserManager.Setup(m => m.CreateAsync(It.IsAny<ApplicationUser>()))
 				.Callback<ApplicationUser>(u => createdUser = u)
-				.ReturnsAsync(IdentityResult.Failed(new IdentityError { Description = "Username 'taken' is already taken." }));
+				.ReturnsAsync(IdentityResult.Failed(new ApiIdentityErrorDescriber().DuplicateUserName("taken")));
 
 			var controller = CreateController(dbContext);
 			TestUtils.SetupControllerContext(controller, TestUtils.CreateUnauthenticatedUser());
 
 			var result = await controller.SetPassword(new RegisterBindingModel { UserName = "taken", Email = "taken@example.com", Password = "Password123!" });
 
-			Assert.IsType<BadRequestObjectResult>(result);
-			Assert.Contains(controller.ModelState[""]!.Errors, e => e.ErrorMessage == "Username 'taken' is already taken.");
+			var problem = Assert.IsType<ApiProblemDetails>(Assert.IsType<BadRequestObjectResult>(result).Value);
+			Assert.Equal("identity.DuplicateUserName", problem.Code);
+			Assert.Equal("taken", problem.Params!["userName"]);
 			Assert.NotNull(createdUser);
 			Assert.Equal("taken", createdUser.UserName);
 			Assert.Equal("taken@example.com", createdUser.Email);
@@ -1644,7 +1644,27 @@ namespace BellumGens.Api.Core.Tests
 		}
 
 		[Fact]
-		public async Task SetPassword_Unauthenticated_CreateFailsWithoutErrors_ReturnsEmptyBadRequest()
+		public async Task SetPassword_SeveralIdentityErrors_ReturnsEachAsATranslatableMessage()
+		{
+			using var dbContext = TestUtils.CreateInMemoryDbContext();
+			var describer = new ApiIdentityErrorDescriber();
+			_mockUserManager.Setup(m => m.CreateAsync(It.IsAny<ApplicationUser>())).ReturnsAsync(IdentityResult.Success);
+			_mockUserManager.Setup(m => m.AddPasswordAsync(It.IsAny<ApplicationUser>(), It.IsAny<string>()))
+				.ReturnsAsync(IdentityResult.Failed(describer.PasswordTooShort(8), describer.PasswordRequiresDigit()));
+			var controller = CreateController(dbContext);
+			TestUtils.SetupControllerContext(controller, TestUtils.CreateUnauthenticatedUser());
+
+			var result = await controller.SetPassword(new RegisterBindingModel { UserName = "user", Email = "user@example.com", Password = "short" });
+
+			var problem = Assert.IsType<ApiProblemDetails>(Assert.IsType<BadRequestObjectResult>(result).Value);
+			Assert.Equal("account.notSaved", problem.Code);
+			Assert.Collection(problem.Errors!,
+				e => { Assert.Equal("identity.PasswordTooShort", e.Code); Assert.Equal(8, e.Params!["length"]); },
+				e => Assert.Equal("identity.PasswordRequiresDigit", e.Code));
+		}
+
+		[Fact]
+		public async Task SetPassword_Unauthenticated_CreateFailsWithoutErrors_ReturnsAccountNotSaved()
 		{
 			using var dbContext = TestUtils.CreateInMemoryDbContext();
 
@@ -1655,7 +1675,7 @@ namespace BellumGens.Api.Core.Tests
 
 			var result = await controller.SetPassword(new RegisterBindingModel { UserName = "user", Email = "user@example.com", Password = "Password123!" });
 
-			Assert.IsType<BadRequestResult>(result);
+			Assert.Equal("account.notSaved", TestUtils.ProblemCode(Assert.IsType<BadRequestObjectResult>(result).Value));
 		}
 
 		[Fact]
@@ -1668,7 +1688,7 @@ namespace BellumGens.Api.Core.Tests
 				.Callback<ApplicationUser>(u => createdUser = u)
 				.ReturnsAsync(IdentityResult.Success);
 			_mockUserManager.Setup(m => m.AddPasswordAsync(It.IsAny<ApplicationUser>(), "weakpassword"))
-				.ReturnsAsync(IdentityResult.Failed(new IdentityError { Description = "Passwords must have at least one digit." }));
+				.ReturnsAsync(IdentityResult.Failed(new ApiIdentityErrorDescriber().PasswordRequiresDigit()));
 			_mockUserManager.Setup(m => m.DeleteAsync(It.IsAny<ApplicationUser>())).ReturnsAsync(IdentityResult.Success);
 
 			var controller = CreateController(dbContext, CreateUnsendableEmailService());
@@ -1676,8 +1696,7 @@ namespace BellumGens.Api.Core.Tests
 
 			var result = await controller.SetPassword(new RegisterBindingModel { UserName = "newuser", Email = "new@example.com", Password = "weakpassword" });
 
-			Assert.IsType<BadRequestObjectResult>(result);
-			Assert.Contains(controller.ModelState[""]!.Errors, e => e.ErrorMessage == "Passwords must have at least one digit.");
+			Assert.Equal("identity.PasswordRequiresDigit", TestUtils.ProblemCode(Assert.IsType<BadRequestObjectResult>(result).Value));
 			Assert.NotNull(createdUser);
 			_mockUserManager.Verify(m => m.DeleteAsync(createdUser), Times.Once);
 			_mockUserManager.Verify(m => m.GenerateEmailConfirmationTokenAsync(It.IsAny<ApplicationUser>()), Times.Never);
@@ -1692,15 +1711,14 @@ namespace BellumGens.Api.Core.Tests
 
 			_mockUserManager.Setup(m => m.FindByIdAsync(userId)).ReturnsAsync(user);
 			_mockUserManager.Setup(m => m.AddPasswordAsync(user, "Password123!"))
-				.ReturnsAsync(IdentityResult.Failed(new IdentityError { Description = "User already has a password set." }));
+				.ReturnsAsync(IdentityResult.Failed(new ApiIdentityErrorDescriber().UserAlreadyHasPassword()));
 
 			var controller = CreateController(dbContext);
 			TestUtils.SetupControllerContext(controller, TestUtils.CreateAuthenticatedUser(userId));
 
 			var result = await controller.SetPassword(new RegisterBindingModel { UserName = "haspassword", Email = "has@example.com", Password = "Password123!" });
 
-			Assert.IsType<BadRequestObjectResult>(result);
-			Assert.Contains(controller.ModelState[""]!.Errors, e => e.ErrorMessage == "User already has a password set.");
+			Assert.Equal("identity.UserAlreadyHasPassword", TestUtils.ProblemCode(Assert.IsType<BadRequestObjectResult>(result).Value));
 			_mockUserManager.Verify(m => m.CreateAsync(It.IsAny<ApplicationUser>()), Times.Never);
 			_mockUserManager.Verify(m => m.UpdateAsync(It.IsAny<ApplicationUser>()), Times.Never);
 		}
@@ -1797,15 +1815,16 @@ namespace BellumGens.Api.Core.Tests
 			_mockUserManager.Setup(m => m.FindByIdAsync(userId)).ReturnsAsync(user);
 			_mockUserManager.Setup(m => m.AddPasswordAsync(user, "Password123!")).ReturnsAsync(IdentityResult.Success);
 			_mockUserManager.Setup(m => m.UpdateAsync(user))
-				.ReturnsAsync(IdentityResult.Failed(new IdentityError { Description = "Username 'taken' is already taken." }));
+				.ReturnsAsync(IdentityResult.Failed(new ApiIdentityErrorDescriber().DuplicateUserName("taken")));
 
 			var controller = CreateController(dbContext, CreateUnsendableEmailService());
 			TestUtils.SetupControllerContext(controller, TestUtils.CreateAuthenticatedUser(userId));
 
 			var result = await controller.SetPassword(new RegisterBindingModel { UserName = "taken", Email = "new@example.com", Password = "Password123!" });
 
-			Assert.IsType<BadRequestObjectResult>(result);
-			Assert.Contains(controller.ModelState[""]!.Errors, e => e.ErrorMessage == "Username 'taken' is already taken.");
+			var problem = Assert.IsType<ApiProblemDetails>(Assert.IsType<BadRequestObjectResult>(result).Value);
+			Assert.Equal("identity.DuplicateUserName", problem.Code);
+			Assert.Equal("taken", problem.Params!["userName"]);
 			Assert.Equal("old@example.com", user.Email);
 			_mockUserManager.Verify(m => m.GenerateChangeEmailTokenAsync(It.IsAny<ApplicationUser>(), It.IsAny<string>()), Times.Never);
 			_mockUserManager.Verify(m => m.GenerateEmailConfirmationTokenAsync(It.IsAny<ApplicationUser>()), Times.Never);
@@ -2033,7 +2052,7 @@ namespace BellumGens.Api.Core.Tests
 			var result = await controller.EarlyBird(new EarlyBird { Email = "early@example.com" });
 
 			var badRequest = Assert.IsType<BadRequestObjectResult>(result);
-			Assert.Equal("Early bird signup period has ended.", badRequest.Value);
+			Assert.Equal("account.earlyBirdClosed", TestUtils.ProblemCode(badRequest.Value));
 			Assert.Empty(dbContext.EarlyBirds);
 			_mockUserManager.Verify(m => m.FindByIdAsync(It.IsAny<string>()), Times.Never);
 		}

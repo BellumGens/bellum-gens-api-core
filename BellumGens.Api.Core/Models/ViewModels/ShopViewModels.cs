@@ -1,3 +1,4 @@
+using BellumGens.Api.Core.Localization;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
@@ -183,7 +184,7 @@ namespace BellumGens.Api.Core.Models
 		/// <summary>Remaining stock when tracked, null otherwise.</summary>
 		public int? Available { get; set; }
 		/// <summary>Set when the line cannot be fulfilled as requested.</summary>
-		public string Problem { get; set; }
+		public ApiMessage Problem { get; set; }
 	}
 
 	public class QuoteResult
@@ -196,7 +197,7 @@ namespace BellumGens.Api.Core.Models
 		public string Currency { get; set; }
 		public string PromoCode { get; set; }
 		public bool PromoApplied { get; set; }
-		public string PromoProblem { get; set; }
+		public ApiMessage PromoProblem { get; set; }
 		public bool FreeShipping { get; set; }
 		/// <summary>
 		/// Whether an order can be placed from this quote: every line can be fulfilled and a promo code the customer

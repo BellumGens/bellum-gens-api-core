@@ -1,4 +1,5 @@
-﻿using BellumGens.Api.Core.Models;
+﻿using BellumGens.Api.Core.Localization;
+using BellumGens.Api.Core.Models;
 using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
@@ -27,49 +28,56 @@ namespace BellumGens.Api.Core.Providers
 
 		public Task SendNotificationAsync(List<BellumGensPushSubscription> subs, TeamInvite notification)
 		{
-			return SendToAllAsync(subs, () => new BellumGensNotificationWrapper(notification));
+			return SendToAllAsync(subs, language => new BellumGensNotificationWrapper(notification, language));
 		}
 
 		public Task SendNotificationAsync(List<BellumGensPushSubscription> subs, TeamInvite notification, NotificationState state)
 		{
-			return SendToAllAsync(subs, () => new BellumGensNotificationWrapper(notification, state));
+			return SendToAllAsync(subs, language => new BellumGensNotificationWrapper(notification, state, language));
 		}
 
 		public Task SendNotificationAsync(List<BellumGensPushSubscription> subs, TeamApplication notification)
 		{
-			return SendToAllAsync(subs, () => new BellumGensNotificationWrapper(notification));
+			return SendToAllAsync(subs, language => new BellumGensNotificationWrapper(notification, language));
 		}
 
 		public Task SendNotificationAsync(List<BellumGensPushSubscription> subs, TeamApplication notification, NotificationState state)
 		{
-			return SendToAllAsync(subs, () => new BellumGensNotificationWrapper(notification, state));
+			return SendToAllAsync(subs, language => new BellumGensNotificationWrapper(notification, state, language));
 		}
 
 		public Task SendNotificationAsync(List<BellumGensPushSubscription> subs, StrategyComment comment)
 		{
-			return SendToAllAsync(subs, () => new BellumGensNotificationWrapper(comment));
+			return SendToAllAsync(subs, language => new BellumGensNotificationWrapper(comment, language));
 		}
 
 		public Task SendNotificationAsync(List<BellumGensPushSubscription> subs, TournamentApplication application, string callbackUrl)
 		{
-			return SendToAllAsync(subs, () => new BellumGensNotificationWrapper(application, callbackUrl));
+			return SendToAllAsync(subs, language => new BellumGensNotificationWrapper(application, callbackUrl, language));
 		}
 
-		// Delivers the payload to every subscription. A failure for one subscription (expired endpoint,
-		// invalid keys, network error) is logged and never stops delivery to the remaining ones.
-		private async Task SendToAllAsync(List<BellumGensPushSubscription> subs, Func<BellumGensNotificationWrapper> createPayload)
+		// Delivers the payload to every subscription, in the language of the subscription. A failure for one subscription
+		// (expired endpoint, invalid keys, network error) is logged and never stops delivery to the remaining ones.
+		private async Task SendToAllAsync(List<BellumGensPushSubscription> subs, Func<string, BellumGensNotificationWrapper> createPayload)
 		{
 			if (subs == null || subs.Count == 0)
 			{
 				return;
 			}
 
-			string payload = createPayload().ToString();
+			Dictionary<string, string> payloads = new();
 			foreach (BellumGensPushSubscription sub in subs)
 			{
 				if (sub == null)
 				{
 					continue;
+				}
+
+				string language = SupportedLanguages.Normalize(sub.Language);
+				if (!payloads.TryGetValue(language, out string payload))
+				{
+					payload = createPayload(language).ToString();
+					payloads[language] = payload;
 				}
 
 				try

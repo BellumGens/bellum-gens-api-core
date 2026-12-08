@@ -1,4 +1,5 @@
-﻿using BellumGens.Api.Core.Models;
+﻿using BellumGens.Api.Core.Localization;
+using BellumGens.Api.Core.Models;
 using BellumGens.Api.Core.Models.Extensions;
 using BellumGens.Api.Core.Providers;
 using Microsoft.AspNetCore.Identity;
@@ -79,13 +80,13 @@ namespace BellumGens.Api.Controllers
 			{
 				if (!User.Identity.IsAuthenticated)
 				{
-					return BadRequest("You must sign in to perform search by availability...");
+					return BadRequest(ApiMessages.SearchSignInRequired);
 				}
 				ApplicationUser user = await GetAuthUser();
 				List<UserAvailability> availabilities = await _dbContext.UserAvailabilities.Where(a => a.UserId == user.Id).ToListAsync();
 				if (!availabilities.Any(a => a.Available))
 				{
-					return BadRequest("You must provide your availability in your user profile...");
+					return BadRequest(ApiMessages.SearchUserAvailabilityRequired);
 				}
 				overlap = Math.Min(overlap, availabilities.GetTotalAvailability());
 				return Ok(teams.Where(t => t.GetTotalAvailability() >= overlap && t.GetTotalOverlap(user) >= overlap));
@@ -159,7 +160,7 @@ namespace BellumGens.Api.Controllers
 			{
 				if (!User.Identity.IsAuthenticated)
 				{
-					return BadRequest("You must sign in to perform search by availability...");
+					return BadRequest(ApiMessages.SearchSignInRequired);
 				}
 				
 				if (teamid != null)
@@ -168,7 +169,7 @@ namespace BellumGens.Api.Controllers
 					if (!availabilities.Any(a => a.Available))
 					{
 						// Without this the cap below would drop to 0 and every candidate would match
-						return BadRequest("The team must provide its practice schedule in the team profile...");
+						return BadRequest(ApiMessages.SearchTeamScheduleRequired);
 					}
 					overlap = Math.Min(overlap, availabilities.GetTotalAvailability());
 					users = users.Where(u => u.GetTotalAvailability() >= overlap && availabilities.GetTotalOverlap(u) >= overlap).ToList();
@@ -179,7 +180,7 @@ namespace BellumGens.Api.Controllers
 					List<UserAvailability> availability = await _dbContext.UserAvailabilities.Where(a => a.UserId == user.Id).ToListAsync();
 					if (!availability.Any(a => a.Available))
 					{
-						return BadRequest("You must provide your availability in your user profile...");
+						return BadRequest(ApiMessages.SearchUserAvailabilityRequired);
 					}
 					overlap = Math.Min(overlap, availability.GetTotalAvailability());
 					users = users.Where(u => u.GetTotalAvailability() >= overlap && u.GetTotalOverlap(user) >= overlap).ToList();

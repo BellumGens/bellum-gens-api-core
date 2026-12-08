@@ -115,7 +115,7 @@ namespace BellumGens.Api.Core.Tests
 			// A code the customer entered that does not apply blocks checkout until they remove it.
 			Assert.False(quote.IsValid);
 			Assert.False(quote.PromoApplied);
-			Assert.Equal("Promo code has expired.", quote.PromoProblem);
+			Assert.Equal("shop.promoExpired", quote.PromoProblem?.Code);
 			Assert.Equal(0m, quote.DiscountTotal);
 		}
 
@@ -130,7 +130,7 @@ namespace BellumGens.Api.Core.Tests
 
 			var quote = await service.QuoteAsync(new QuoteRequest { Lines = new List<CartLineRequest> { Line(product) }, PromoCode = "NOPE" }, TestContext.Current.CancellationToken);
 
-			Assert.Equal("Promo code is invalid.", quote.PromoProblem);
+			Assert.Equal("shop.promoInvalid", quote.PromoProblem?.Code);
 		}
 
 		[Fact]
@@ -146,7 +146,8 @@ namespace BellumGens.Api.Core.Tests
 			var quote = await service.QuoteAsync(new QuoteRequest { Lines = new List<CartLineRequest> { Line(product) }, PromoCode = "BIG" }, TestContext.Current.CancellationToken);
 
 			Assert.False(quote.PromoApplied);
-			Assert.Contains("minimum order", quote.PromoProblem);
+			Assert.Equal("shop.promoMinimumOrder", quote.PromoProblem?.Code);
+			Assert.Contains("minimum order", quote.PromoProblem!.Message);
 		}
 
 		[Fact]
@@ -185,7 +186,7 @@ namespace BellumGens.Api.Core.Tests
 			var quote = await service.QuoteAsync(new QuoteRequest { Lines = new List<CartLineRequest> { Line(jersey) } }, TestContext.Current.CancellationToken);
 
 			Assert.False(quote.IsValid);
-			Assert.Equal("Please choose an option for this product.", quote.Lines[0].Problem);
+			Assert.Equal("shop.optionRequired", quote.Lines[0].Problem?.Code);
 		}
 
 		[Fact]
@@ -204,7 +205,12 @@ namespace BellumGens.Api.Core.Tests
 			}, TestContext.Current.CancellationToken);
 
 			Assert.False(quote.IsValid);
-			Assert.All(quote.Lines, l => Assert.Equal("Only 5 left in stock.", l.Problem));
+			Assert.All(quote.Lines, l =>
+			{
+				Assert.Equal("shop.lowStock", l.Problem?.Code);
+				Assert.Equal(5, l.Problem!.Params!["stock"]);
+				Assert.Equal("Only 5 left in stock.", l.Problem.Message);
+			});
 		}
 
 		[Fact]
@@ -219,7 +225,7 @@ namespace BellumGens.Api.Core.Tests
 			var quote = await service.QuoteAsync(new QuoteRequest { Lines = new List<CartLineRequest> { Line(product) } }, TestContext.Current.CancellationToken);
 
 			Assert.False(quote.IsValid);
-			Assert.Equal("This product is no longer available.", quote.Lines[0].Problem);
+			Assert.Equal("shop.productUnavailable", quote.Lines[0].Problem?.Code);
 		}
 
 		[Fact]
@@ -233,7 +239,8 @@ namespace BellumGens.Api.Core.Tests
 
 			var quote = await service.QuoteAsync(new QuoteRequest { Lines = new List<CartLineRequest> { Line(product, 3) } }, TestContext.Current.CancellationToken);
 
-			Assert.Equal("Quantity must be between 1 and 2.", quote.Lines[0].Problem);
+			Assert.Equal("shop.quantityOutOfRange", quote.Lines[0].Problem?.Code);
+			Assert.Equal(2, quote.Lines[0].Problem!.Params!["max"]);
 		}
 
 		[Fact]
@@ -280,7 +287,7 @@ namespace BellumGens.Api.Core.Tests
 
 			var exception = await Assert.ThrowsAsync<ShopValidationException>(() => service.CreateOrderAsync(request, null, TestContext.Current.CancellationToken));
 
-			Assert.Contains("Promo code is invalid.", exception.Problems);
+			Assert.Contains(exception.Problems, p => p.Code == "shop.promoInvalid");
 			Assert.Empty(db.ShopOrders);
 		}
 
@@ -296,7 +303,7 @@ namespace BellumGens.Api.Core.Tests
 			var exception = await Assert.ThrowsAsync<ShopValidationException>(() => service.CreateOrderAsync(TestUtils.CreateOrderRequest(Line(product)), null, TestContext.Current.CancellationToken));
 
 			Assert.NotNull(exception.Quote);
-			Assert.Equal("Sold out.", exception.Quote!.Lines[0].Problem);
+			Assert.Equal("shop.soldOut", exception.Quote!.Lines[0].Problem?.Code);
 			Assert.Equal(0, product.StockQuantity);
 		}
 
@@ -422,7 +429,7 @@ namespace BellumGens.Api.Core.Tests
 
 			var exception = await Assert.ThrowsAsync<ShopValidationException>(() => service.CreateOrderAsync(request, null, TestContext.Current.CancellationToken));
 
-			Assert.Contains("Promo code has expired.", exception.Problems);
+			Assert.Contains(exception.Problems, p => p.Code == "shop.promoExpired");
 			Assert.Single(db.ShopOrders);
 		}
 

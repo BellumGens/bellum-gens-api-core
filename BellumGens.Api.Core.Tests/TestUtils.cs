@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Security.Claims;
 using BellumGens.Api.Core;
+using BellumGens.Api.Core.Localization;
 using BellumGens.Api.Core.Models;
 using BellumGens.Api.Core.Providers;
 using Microsoft.AspNetCore.Http;
@@ -18,6 +19,28 @@ namespace BellumGens.Api.Core.Tests
 {
 	public static class TestUtils
 	{
+		/// <summary>Sets the UI culture, which the request localization sets from the Accept-Language of a request, until disposed.</summary>
+		public sealed class UICultureScope : IDisposable
+		{
+			private readonly System.Globalization.CultureInfo _previous = System.Globalization.CultureInfo.CurrentUICulture;
+
+			public UICultureScope(string culture)
+			{
+				System.Globalization.CultureInfo.CurrentUICulture = System.Globalization.CultureInfo.GetCultureInfo(culture);
+			}
+
+			public void Dispose()
+			{
+				System.Globalization.CultureInfo.CurrentUICulture = _previous;
+			}
+		}
+
+		/// <summary>The code of the <see cref="ApiProblemDetails"/> an error result carries, which the client translates.</summary>
+		public static string ProblemCode(object? value)
+		{
+			return Assert.IsType<ApiProblemDetails>(value).Code;
+		}
+
 		public static BellumGensDbContext CreateInMemoryDbContext()
 		{
 			var options = new DbContextOptionsBuilder<BellumGensDbContext>()

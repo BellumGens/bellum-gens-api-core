@@ -3,6 +3,7 @@ using System.Linq;
 using SteamModels;
 using System;
 using System.Threading.Tasks;
+using BellumGens.Api.Core.Localization;
 using BellumGens.Api.Core.Providers;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -109,7 +110,7 @@ namespace BellumGens.Api.Controllers
 		{
 			if (!await UserIsTeamMember(teamId))
 			{
-				return BadRequest("You're not a member of this team.");
+				return BadRequest(ApiMessages.TeamMemberRequired);
 			}
 			return Ok(await _dbContext.TeamMapPools.Where(t => t.TeamId == teamId).ToListAsync());
 		}
@@ -132,11 +133,11 @@ namespace BellumGens.Api.Controllers
 			}
 			if (!game.IsTeamGame())
 			{
-				return BadRequest("Teams can only be created for Counter-Strike or Dota 2.");
+				return BadRequest(ApiMessages.TeamGameNotSupported);
 			}
 			if (!await _steamService.VerifyUserIsGroupAdmin(user.SteamID, group.groupID64))
 			{
-				return BadRequest("User is not a steam group owner for " + group.groupName);
+				return BadRequest(ApiMessages.NotSteamGroupOwner(group.groupName));
 			}
 
 			CSGOTeam team = new()
@@ -164,7 +165,7 @@ namespace BellumGens.Api.Controllers
 			catch (DbUpdateException e)
 			{
 				System.Diagnostics.Trace.TraceWarning($"Attempting to register steam group twice: {group.groupID64} msg: {e.Message}");
-				return BadRequest(group.groupName + " Steam group has already been registered.");
+				return BadRequest(ApiMessages.SteamGroupRegistered(group.groupName));
 			}
 			return Ok(team);
 		}
@@ -175,7 +176,7 @@ namespace BellumGens.Api.Controllers
 		{
 			if (!await UserIsTeamAdmin(team.TeamId))
 			{
-				return BadRequest("User is not a team admin for " + team.TeamName);
+				return BadRequest(ApiMessages.NotTeamAdminOf(team.TeamName));
 			}
 
 			if (ModelState.IsValid)
@@ -193,11 +194,11 @@ namespace BellumGens.Api.Controllers
 				catch (DbUpdateException e)
 				{
 					System.Diagnostics.Trace.TraceError($"Team update error: {e.Message}");
-					return BadRequest("Something went wrong!");
+					return BadRequest(ApiMessages.Generic);
 				}
 				return Ok(team);
 			}
-			return BadRequest("Invalid state of the team " + team.TeamName);
+			return BadRequest(ApiMessages.InvalidTeamState(team.TeamName));
 		}
 
 		[Route("NewTeam")]
@@ -211,7 +212,7 @@ namespace BellumGens.Api.Controllers
 			}
 			if (!team.Game.IsTeamGame())
 			{
-				return BadRequest("Teams can only be created for Counter-Strike or Dota 2.");
+				return BadRequest(ApiMessages.TeamGameNotSupported);
 			}
 
 			_dbContext.CSGOTeams.Add(team);
@@ -232,7 +233,7 @@ namespace BellumGens.Api.Controllers
 			catch (DbUpdateException e)
 			{
 				System.Diagnostics.Trace.TraceError($"Team create error: {e.Message}");
-				return BadRequest("Something went wrong...");
+				return BadRequest(ApiMessages.Generic);
 			}
 			return Ok(team);
 		}
@@ -243,17 +244,17 @@ namespace BellumGens.Api.Controllers
 		{
 			if (!await UserIsTeamAdmin(member.TeamId))
 			{
-				return BadRequest("User is not team admin...");
+				return BadRequest(ApiMessages.TeamAdminRequired);
 			}
 			TeamMember entity = await _dbContext.TeamMembers.FindAsync(member.TeamId, member.UserId);
 			if (entity == null)
 			{
-				return NotFound("Team Member not found!");
+				return NotFound(ApiMessages.TeamMemberNotFound);
 			}
 			Game game = await _dbContext.CSGOTeams.Where(t => t.TeamId == member.TeamId).Select(t => t.Game).FirstOrDefaultAsync();
 			if (!member.Role.IsRoleFor(game))
 			{
-				return BadRequest("This role is not part of the team's roster.");
+				return BadRequest(ApiMessages.TeamRoleNotInRoster);
 			}
 
 			_dbContext.Entry(entity).CurrentValues.SetValues(member);
@@ -264,7 +265,7 @@ namespace BellumGens.Api.Controllers
 			catch (DbUpdateException e)
 			{
 				System.Diagnostics.Trace.TraceError($"Team member update error: {e.Message}");
-				return BadRequest("Something went wrong...");
+				return BadRequest(ApiMessages.Generic);
 			}
 			return Ok();
 		}
@@ -275,12 +276,12 @@ namespace BellumGens.Api.Controllers
 		{
 			if (!await UserIsTeamAdmin(teamId))
 			{
-				return BadRequest("User is not team admin...");
+				return BadRequest(ApiMessages.TeamAdminRequired);
 			}
 			TeamMember entity = await _dbContext.TeamMembers.FindAsync(teamId, userId);
 			if (entity == null)
 			{
-				return NotFound("Team Member not found!");
+				return NotFound(ApiMessages.TeamMemberNotFound);
 			}
 
 			_dbContext.TeamMembers.Remove(entity);
@@ -291,7 +292,7 @@ namespace BellumGens.Api.Controllers
 			catch (DbUpdateException e)
 			{
 				System.Diagnostics.Trace.TraceError($"Team member delete error: {e.Message}");
-				return BadRequest("Something went wrong...");
+				return BadRequest(ApiMessages.Generic);
 			}
 			return Ok();
 		}
@@ -333,7 +334,7 @@ namespace BellumGens.Api.Controllers
 			catch (DbUpdateException e)
 			{
 				System.Diagnostics.Trace.TraceError($"Team abandon error: {e.Message}");
-				return BadRequest("Could not remove team because there is an active tournament registration associated with it!");
+				return BadRequest(ApiMessages.TeamHasActiveRegistration);
 			}
 			return Ok(response);
 		}
@@ -344,7 +345,7 @@ namespace BellumGens.Api.Controllers
 		{
 			if (!await UserIsTeamAdmin(model.TeamId))
 			{
-				return BadRequest("User is not team admin...");
+				return BadRequest(ApiMessages.TeamAdminRequired);
 			}
 
 			ApplicationUser invitingUserEntity = await GetAuthUser();
@@ -378,7 +379,7 @@ namespace BellumGens.Api.Controllers
 			catch (DbUpdateException e)
 			{
 				System.Diagnostics.Trace.TraceError($"Team invite error: {e.Message}");
-				return BadRequest("Something went wrong...");
+				return BadRequest(ApiMessages.Generic);
 			}
 			await _dbContext.Entry(invite).Reference(i => i.Team).LoadAsync();
 			List<BellumGensPushSubscription> subs = await _dbContext.BellumGensPushSubscriptions.Where(sub => sub.UserId == model.UserId).ToListAsync();
@@ -400,7 +401,7 @@ namespace BellumGens.Api.Controllers
 				application.ApplicantId = user.Id;
 				if (await _dbContext.TeamMembers.AnyAsync(m => m.TeamId == application.TeamId && m.UserId == user.Id))
 				{
-					return BadRequest("You are already a member of this team.");
+					return BadRequest(ApiMessages.TeamAlreadyMember);
 				}
 
 				TeamApplication entity = await _dbContext.TeamApplications.FirstOrDefaultAsync(a => a.ApplicantId == application.ApplicantId && a.TeamId == application.TeamId);
@@ -422,7 +423,7 @@ namespace BellumGens.Api.Controllers
 				catch (DbUpdateException e)
 				{
 					System.Diagnostics.Trace.TraceError($"Team application error: {e.Message}");
-					return BadRequest("Something went wrong...");
+					return BadRequest(ApiMessages.Generic);
 				}
 				TeamMember admin = await _dbContext.TeamMembers.Where(m => m.TeamId == application.TeamId && m.IsAdmin).FirstOrDefaultAsync();
 				try
@@ -440,7 +441,7 @@ namespace BellumGens.Api.Controllers
 				}
 				return Ok(application);
 			}
-			return BadRequest("Something went wrong with your application validation");
+			return BadRequest(ApiMessages.ValidationFailed);
 		}
 
 		[Route("Applications")]
@@ -448,7 +449,7 @@ namespace BellumGens.Api.Controllers
 		{
 			if (!await UserIsTeamAdmin(teamId))
 			{
-				return BadRequest("You need to be team admin.");
+				return BadRequest(ApiMessages.TeamAdminRequired);
 			}
 
 			return Ok(await _dbContext.TeamApplications
@@ -463,7 +464,7 @@ namespace BellumGens.Api.Controllers
 		{
 			if (!await UserIsTeamAdmin(application.TeamId))
 			{
-				return BadRequest("You need to be team admin.");
+				return BadRequest(ApiMessages.TeamAdminRequired);
 			}
 
 			TeamApplication entity = await _dbContext.TeamApplications.FirstOrDefaultAsync(a => a.ApplicantId == application.ApplicantId && a.TeamId == application.TeamId);
@@ -474,7 +475,7 @@ namespace BellumGens.Api.Controllers
 
 			if (await _dbContext.TeamMembers.AnyAsync(m => m.TeamId == entity.TeamId && m.UserId == entity.ApplicantId))
 			{
-				return BadRequest("User is already a member of this team.");
+				return BadRequest(ApiMessages.TeamUserAlreadyMember);
 			}
 
 			entity.State = NotificationState.Accepted;
@@ -494,7 +495,7 @@ namespace BellumGens.Api.Controllers
 			catch (DbUpdateException e)
 			{
 				System.Diagnostics.Trace.TraceError($"Team application approve error: {e.Message}");
-				return BadRequest("Something went wrong...");
+				return BadRequest(ApiMessages.Generic);
 			}
 
 			try
@@ -517,7 +518,7 @@ namespace BellumGens.Api.Controllers
 		{
 			if (!await UserIsTeamAdmin(application.TeamId))
 			{
-				return BadRequest("You need to be team admin.");
+				return BadRequest(ApiMessages.TeamAdminRequired);
 			}
 
 			TeamApplication entity = await _dbContext.TeamApplications.FirstOrDefaultAsync(a => a.ApplicantId == application.ApplicantId && a.TeamId == application.TeamId);
@@ -534,7 +535,7 @@ namespace BellumGens.Api.Controllers
 			catch (DbUpdateException e)
 			{
 				System.Diagnostics.Trace.TraceError($"Team application reject error: {e.Message}");
-				return BadRequest("Something went wrong... ");
+				return BadRequest(ApiMessages.Generic);
 			}
 			return Ok("ok");
 		}
@@ -546,7 +547,7 @@ namespace BellumGens.Api.Controllers
 			Guid? teamId = maps.First()?.TeamId;
 			if (!await UserIsTeamAdmin(teamId))
 			{
-				return BadRequest("You need to be team admin.");
+				return BadRequest(ApiMessages.TeamAdminRequired);
 			}
 
 			List<TeamMapPool> pool = await _dbContext.TeamMapPools.Where(map => map.TeamId == teamId).ToListAsync();
@@ -560,7 +561,7 @@ namespace BellumGens.Api.Controllers
 			catch (DbUpdateException e)
 			{
 				System.Diagnostics.Trace.TraceError($"Team map pool error: {e.Message}");
-				return BadRequest("Something went wrong...");
+				return BadRequest(ApiMessages.Generic);
 			}
 			return Ok("ok");
 		}
@@ -579,7 +580,7 @@ namespace BellumGens.Api.Controllers
 		{
 			if (!await UserIsTeamAdmin(day.TeamId))
 			{
-				return BadRequest("You need to be team admin.");
+				return BadRequest(ApiMessages.TeamAdminRequired);
 			}
 
 			if (day.Available)
@@ -606,7 +607,7 @@ namespace BellumGens.Api.Controllers
 			catch (DbUpdateException e)
 			{
 				System.Diagnostics.Trace.TraceError($"Team availability error: {e.Message}");
-				return BadRequest("Something went wrong...");
+				return BadRequest(ApiMessages.Generic);
 			}
 			return Ok(day);
 		}

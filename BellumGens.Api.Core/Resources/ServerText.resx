@@ -1,0 +1,180 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="ConfirmEmail_Subject" xml:space="preserve">
+    <value>Confirm your email</value>
+    <comment>Subject of the email that confirms an email address.</comment>
+  </data>
+  <data name="ConfirmEmail_Body" xml:space="preserve">
+    <value>&lt;p&gt;Greetings,&lt;/p&gt;&lt;p&gt;You have updated your account on &lt;a href='https://bellumgens.com' target='_blank'&gt;bellumgens.com&lt;/a&gt; with this email address.&lt;/p&gt;&lt;p&gt;To confirm your email address, follow this &lt;a href='{0}' target='_blank'&gt;link&lt;/a&gt;.&lt;/p&gt;&lt;p&gt;The Bellum Gens team&lt;/p&gt;&lt;p&gt;&lt;a href='https://bellumgens.com' target='_blank'&gt;https://bellumgens.com&lt;/a&gt;&lt;/p&gt;</value>
+    <comment>HTML. {0} is the confirmation link.</comment>
+  </data>
+  <data name="EblRegistration_Subject" xml:space="preserve">
+    <value>Your registration has been received</value>
+    <comment>Subject of the email confirming an Esports Business League registration.</comment>
+  </data>
+  <data name="EblRegistration_GameCounterStrike" xml:space="preserve">
+    <value>Your registration is for the Counter-Strike league</value>
+    <comment>Sentence {2} of EblRegistration_Body, without the final full stop.</comment>
+  </data>
+  <data name="EblRegistration_GameDota2" xml:space="preserve">
+    <value>Your registration is for the Dota 2 league</value>
+    <comment>Sentence {2} of EblRegistration_Body, without the final full stop.</comment>
+  </data>
+  <data name="EblRegistration_GameStarCraft2" xml:space="preserve">
+    <value>Your registration is for the StarCraft II league, with the battle tag {0}</value>
+    <comment>Sentence {2} of EblRegistration_Body, without the final full stop. {0} is the Battle.net battle tag.</comment>
+  </data>
+  <data name="EblRegistration_Fee" xml:space="preserve">
+    <value> (BGN 60 incl. VAT for the StarCraft II league, or BGN 300 incl. VAT for the Counter-Strike league)</value>
+    <comment>Placeholder {3} of EblRegistration_Body, right after 'participation fee'. Starts with a space.</comment>
+  </data>
+  <data name="EblRegistration_Body" xml:space="preserve">
+    <value>&lt;p&gt;Hello {0},&lt;/p&gt;&lt;p&gt;We have received your registration for the Esports Business League. In it, you stated that you currently work at &lt;b&gt;{1}&lt;/b&gt;. {2}. Your registration will be confirmed once you have paid the participation fee{3}.&lt;/p&gt;&lt;p&gt;Our bank account:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Bank: &lt;b&gt;{4}&lt;/b&gt;&lt;/li&gt;&lt;li&gt;Account holder: &lt;b&gt;{5}&lt;/b&gt;&lt;/li&gt;&lt;li&gt;Account: &lt;b&gt;{6}&lt;/b&gt;&lt;/li&gt;&lt;li&gt;BIC: &lt;b&gt;{7}&lt;/b&gt;&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Please put the unique code we generated for your registration in the payment reference: &lt;b&gt;{8}&lt;/b&gt;. You can also find the code in your profile on our site.&lt;/p&gt;&lt;p&gt;If you need an invoice, please contact us at &lt;a href='mailto:info@eb-league.com'&gt;info@eb-league.com&lt;/a&gt;!&lt;/p&gt;&lt;p&gt;Join us on our &lt;a href='https://discord.gg/bnTcpa9'&gt;Discord server&lt;/a&gt; too!&lt;/p&gt;&lt;p&gt;Cheers from the Bellum Gens team!&lt;/p&gt;&lt;a href='https://eb-league.com' target='_blank'&gt;https://eb-league.com&lt;/a&gt;</value>
+    <comment>HTML. {0} user name, {1} company, {2} the EblRegistration_Game* sentence, {3} EblRegistration_Fee or nothing, {4} bank, {5} account holder, {6} account number, {7} BIC, {8} payment reference code.</comment>
+  </data>
+  <data name="BgeRegistration_Subject" xml:space="preserve">
+    <value>BGE: Registration received</value>
+    <comment>Subject of the email confirming a Bellum Gens Elite (BGE) tournament registration.</comment>
+  </data>
+  <data name="BgeRegistration_Body" xml:space="preserve">
+    <value>&lt;p&gt;Greetings, {0},&lt;/p&gt;&lt;p&gt;We've received your registration for {1}, with the battle tag {2}.&lt;/p&gt;&lt;p&gt;There will be a check-in 2 hours before the matches start. Make sure you check in on time!&lt;/p&gt;&lt;p&gt;Thank you from the Bellum Gens team, and GL HF!&lt;/p&gt;&lt;a href='https://bellumgens.com' target='_blank'&gt;https://bellumgens.com&lt;/a&gt;</value>
+    <comment>HTML. {0} user name, {1} tournament name, {2} Battle.net battle tag.</comment>
+  </data>
+  <data name="Checkin_Subject" xml:space="preserve">
+    <value>BGE: Time to check in</value>
+    <comment>Subject of the email that opens the tournament check-in.</comment>
+  </data>
+  <data name="Checkin_Body" xml:space="preserve">
+    <value>&lt;p&gt;Greetings, {0},&lt;/p&gt;&lt;p&gt;The check-in for {1} is live. &lt;a href='{2}' target='_blank'&gt;Use this link&lt;/a&gt; to check in within the next hour.&lt;/p&gt;&lt;p&gt;All live communication during the matches happens on our Discord server. &lt;a href='https://discord.gg/bnTcpa9' target='_blank'&gt;Join us there&lt;/a&gt;!&lt;/p&gt;&lt;p&gt;Thank you from the Bellum Gens team, and GL HF in your matches!&lt;/p&gt;&lt;a href='https://bellumgens.com' target='_blank'&gt;https://bellumgens.com&lt;/a&gt;</value>
+    <comment>HTML. {0} first name, {1} tournament name, {2} check-in link.</comment>
+  </data>
+  <data name="Shop_SubjectCashOnDelivery" xml:space="preserve">
+    <value>Order {0} is confirmed</value>
+    <comment>Subject of the confirmation of an order paid on delivery. {0} order number.</comment>
+  </data>
+  <data name="Shop_SubjectPaid" xml:space="preserve">
+    <value>Order {0} is confirmed</value>
+    <comment>Subject of the confirmation of an order paid online. {0} order number.</comment>
+  </data>
+  <data name="Shop_SubjectShipped" xml:space="preserve">
+    <value>Order {0} has shipped</value>
+    <comment>Subject of the email telling that an order has shipped. {0} order number.</comment>
+  </data>
+  <data name="Shop_Greeting" xml:space="preserve">
+    <value>Hello {0},</value>
+    <comment>{0} customer name.</comment>
+  </data>
+  <data name="Shop_ReceivedCashOnDelivery" xml:space="preserve">
+    <value>We received order &lt;b&gt;{0}&lt;/b&gt;. Thank you! You will pay &lt;b&gt;{1}&lt;/b&gt; to the courier on delivery.</value>
+    <comment>HTML. {0} order number, {1} amount to pay the courier.</comment>
+  </data>
+  <data name="Shop_ReceivedPaid" xml:space="preserve">
+    <value>We received your payment for order &lt;b&gt;{0}&lt;/b&gt;. Thank you!</value>
+    <comment>HTML. {0} order number.</comment>
+  </data>
+  <data name="Shop_EventPickup" xml:space="preserve">
+    <value>Your order can be collected at our next event. We will contact you with the details.</value>
+  </data>
+  <data name="Shop_CourierNotice" xml:space="preserve">
+    <value>We will email you again when the order is handed to the courier.</value>
+  </data>
+  <data name="Shop_Shipped" xml:space="preserve">
+    <value>Your order &lt;b&gt;{0}&lt;/b&gt; has been handed to the courier.</value>
+    <comment>HTML. {0} order number.</comment>
+  </data>
+  <data name="Shop_TrackingNumber" xml:space="preserve">
+    <value>Tracking number: &lt;b&gt;{0}&lt;/b&gt;</value>
+    <comment>HTML. {0} the courier's tracking number.</comment>
+  </data>
+  <data name="Shop_CashOnDeliveryReminder" xml:space="preserve">
+    <value>Please have &lt;b&gt;{0}&lt;/b&gt; ready for the courier, who collects the payment on delivery.</value>
+    <comment>HTML. {0} amount to pay the courier.</comment>
+  </data>
+  <data name="Shop_ShippingAddress" xml:space="preserve">
+    <value>Shipping address:</value>
+    <comment>Label, followed by the address.</comment>
+  </data>
+  <data name="Shop_OrderDetails" xml:space="preserve">
+    <value>Order details:</value>
+    <comment>Heading of the list of ordered items.</comment>
+  </data>
+  <data name="Shop_Subtotal" xml:space="preserve">
+    <value>Subtotal:</value>
+    <comment>Label, followed by an amount.</comment>
+  </data>
+  <data name="Shop_Discount" xml:space="preserve">
+    <value>Discount</value>
+    <comment>Label, followed by the promo code in brackets and the discounted amount.</comment>
+  </data>
+  <data name="Shop_Shipping" xml:space="preserve">
+    <value>Shipping:</value>
+    <comment>Label, followed by the shipping cost.</comment>
+  </data>
+  <data name="Shop_FreeShipping" xml:space="preserve">
+    <value>Free shipping</value>
+  </data>
+  <data name="Shop_Total" xml:space="preserve">
+    <value>Total:</value>
+    <comment>Label, followed by the order total.</comment>
+  </data>
+  <data name="Shop_ViewOrder" xml:space="preserve">
+    <value>View your order</value>
+    <comment>Link to the order page.</comment>
+  </data>
+  <data name="Shop_SignOff" xml:space="preserve">
+    <value>Cheers from the Bellum Gens team!</value>
+    <comment>Last line of a shop email.</comment>
+  </data>
+  <data name="Push_TeamInvite" xml:space="preserve">
+    <value>You have been invited to join team {0}</value>
+    <comment>Push notification title. {0} team name.</comment>
+  </data>
+  <data name="Push_InviteAccepted" xml:space="preserve">
+    <value>{0} has accepted your invitation to join {1}!</value>
+    <comment>Push notification title. {0} player name, {1} team name.</comment>
+  </data>
+  <data name="Push_TeamApplication" xml:space="preserve">
+    <value>{0} has applied to join {1}</value>
+    <comment>Push notification title. {0} player name, {1} team name.</comment>
+  </data>
+  <data name="Push_ApplicationAccepted" xml:space="preserve">
+    <value>You have been accepted to join team {0}</value>
+    <comment>Push notification title. {0} team name.</comment>
+  </data>
+  <data name="Push_StrategyComments" xml:space="preserve">
+    <value>New comments on your strategy</value>
+    <comment>Push notification title.</comment>
+  </data>
+  <data name="Push_Checkin" xml:space="preserve">
+    <value>Time to check in</value>
+    <comment>Push notification title.</comment>
+  </data>
+  <data name="Push_ViewTeam" xml:space="preserve">
+    <value>View team</value>
+    <comment>Push notification action button.</comment>
+  </data>
+  <data name="Push_ViewPlayer" xml:space="preserve">
+    <value>View player</value>
+    <comment>Push notification action button.</comment>
+  </data>
+  <data name="Push_ViewComments" xml:space="preserve">
+    <value>View comments</value>
+    <comment>Push notification action button.</comment>
+  </data>
+  <data name="Push_CheckIn" xml:space="preserve">
+    <value>Check in</value>
+    <comment>Push notification action button.</comment>
+  </data>
+</root>

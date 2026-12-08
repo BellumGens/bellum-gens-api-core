@@ -1,0 +1,141 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="ConfirmEmail_Subject" xml:space="preserve">
+    <value>Potwierdź swój adres e-mail</value>
+  </data>
+  <data name="ConfirmEmail_Body" xml:space="preserve">
+    <value>&lt;p&gt;Cześć,&lt;/p&gt;&lt;p&gt;Twoje konto na &lt;a href='https://bellumgens.com' target='_blank'&gt;bellumgens.com&lt;/a&gt; zostało zaktualizowane o ten adres e-mail.&lt;/p&gt;&lt;p&gt;Aby potwierdzić adres e-mail, kliknij ten &lt;a href='{0}' target='_blank'&gt;link&lt;/a&gt;.&lt;/p&gt;&lt;p&gt;Zespół Bellum Gens&lt;/p&gt;&lt;p&gt;&lt;a href='https://bellumgens.com' target='_blank'&gt;https://bellumgens.com&lt;/a&gt;&lt;/p&gt;</value>
+  </data>
+  <data name="EblRegistration_Subject" xml:space="preserve">
+    <value>Otrzymaliśmy Twoje zgłoszenie</value>
+  </data>
+  <data name="EblRegistration_GameCounterStrike" xml:space="preserve">
+    <value>Twoje zgłoszenie dotyczy ligi Counter-Strike</value>
+  </data>
+  <data name="EblRegistration_GameDota2" xml:space="preserve">
+    <value>Twoje zgłoszenie dotyczy ligi Dota 2</value>
+  </data>
+  <data name="EblRegistration_GameStarCraft2" xml:space="preserve">
+    <value>Twoje zgłoszenie dotyczy ligi StarCraft II, z battle tagiem {0}</value>
+  </data>
+  <data name="EblRegistration_Fee" xml:space="preserve">
+    <value> (60 BGN z VAT za ligę StarCraft II lub 300 BGN z VAT za ligę Counter-Strike)</value>
+  </data>
+  <data name="EblRegistration_Body" xml:space="preserve">
+    <value>&lt;p&gt;Cześć {0},&lt;/p&gt;&lt;p&gt;Otrzymaliśmy Twoje zgłoszenie do Esports Business League. Podano w nim, że obecnie pracujesz w &lt;b&gt;{1}&lt;/b&gt;. {2}. Zgłoszenie zostanie potwierdzone po wpłacie opłaty za udział{3}.&lt;/p&gt;&lt;p&gt;Nasze konto bankowe:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Bank: &lt;b&gt;{4}&lt;/b&gt;&lt;/li&gt;&lt;li&gt;Właściciel rachunku: &lt;b&gt;{5}&lt;/b&gt;&lt;/li&gt;&lt;li&gt;Numer rachunku: &lt;b&gt;{6}&lt;/b&gt;&lt;/li&gt;&lt;li&gt;BIC: &lt;b&gt;{7}&lt;/b&gt;&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;W tytule przelewu podaj unikalny kod, który wygenerowaliśmy dla Twojego zgłoszenia: &lt;b&gt;{8}&lt;/b&gt;. Kod znajdziesz też w swoim profilu na naszej stronie.&lt;/p&gt;&lt;p&gt;Jeśli potrzebujesz faktury, skontaktuj się z nami pod adresem &lt;a href='mailto:info@eb-league.com'&gt;info@eb-league.com&lt;/a&gt;!&lt;/p&gt;&lt;p&gt;Dołącz też do naszego &lt;a href='https://discord.gg/bnTcpa9'&gt;serwera Discord&lt;/a&gt;!&lt;/p&gt;&lt;p&gt;Pozdrawiamy, zespół Bellum Gens!&lt;/p&gt;&lt;a href='https://eb-league.com' target='_blank'&gt;https://eb-league.com&lt;/a&gt;</value>
+  </data>
+  <data name="BgeRegistration_Subject" xml:space="preserve">
+    <value>BGE: Zgłoszenie otrzymane</value>
+  </data>
+  <data name="BgeRegistration_Body" xml:space="preserve">
+    <value>&lt;p&gt;Cześć {0},&lt;/p&gt;&lt;p&gt;Otrzymaliśmy Twoje zgłoszenie do {1} z battle tagiem {2}.&lt;/p&gt;&lt;p&gt;Check-in odbędzie się 2 godziny przed rozpoczęciem meczów. Pamiętaj, żeby zrobić check-in na czas!&lt;/p&gt;&lt;p&gt;Dziękujemy, zespół Bellum Gens. GL HF!&lt;/p&gt;&lt;a href='https://bellumgens.com' target='_blank'&gt;https://bellumgens.com&lt;/a&gt;</value>
+  </data>
+  <data name="Checkin_Subject" xml:space="preserve">
+    <value>BGE: Czas na check-in</value>
+  </data>
+  <data name="Checkin_Body" xml:space="preserve">
+    <value>&lt;p&gt;Cześć {0},&lt;/p&gt;&lt;p&gt;Check-in do {1} właśnie się rozpoczął. &lt;a href='{2}' target='_blank'&gt;Użyj tego linku&lt;/a&gt;, aby zrobić check-in w ciągu najbliższej godziny.&lt;/p&gt;&lt;p&gt;Cała komunikacja podczas meczów odbywa się na naszym serwerze Discord. &lt;a href='https://discord.gg/bnTcpa9' target='_blank'&gt;Dołącz do nas&lt;/a&gt;!&lt;/p&gt;&lt;p&gt;Dziękujemy, zespół Bellum Gens. GL HF w meczach!&lt;/p&gt;&lt;a href='https://bellumgens.com' target='_blank'&gt;https://bellumgens.com&lt;/a&gt;</value>
+  </data>
+  <data name="Shop_SubjectCashOnDelivery" xml:space="preserve">
+    <value>Zamówienie {0} zostało potwierdzone</value>
+  </data>
+  <data name="Shop_SubjectPaid" xml:space="preserve">
+    <value>Zamówienie {0} zostało opłacone</value>
+  </data>
+  <data name="Shop_SubjectShipped" xml:space="preserve">
+    <value>Zamówienie {0} zostało wysłane</value>
+  </data>
+  <data name="Shop_Greeting" xml:space="preserve">
+    <value>Cześć {0},</value>
+  </data>
+  <data name="Shop_ReceivedCashOnDelivery" xml:space="preserve">
+    <value>Otrzymaliśmy zamówienie &lt;b&gt;{0}&lt;/b&gt;. Dziękujemy! Zapłacisz &lt;b&gt;{1}&lt;/b&gt; kurierowi przy odbiorze.</value>
+  </data>
+  <data name="Shop_ReceivedPaid" xml:space="preserve">
+    <value>Otrzymaliśmy Twoją płatność za zamówienie &lt;b&gt;{0}&lt;/b&gt;. Dziękujemy!</value>
+  </data>
+  <data name="Shop_EventPickup" xml:space="preserve">
+    <value>Zamówienie możesz odebrać na naszym najbliższym wydarzeniu. Skontaktujemy się z Tobą w sprawie szczegółów.</value>
+  </data>
+  <data name="Shop_CourierNotice" xml:space="preserve">
+    <value>Wyślemy Ci kolejnego e-maila, gdy zamówienie zostanie przekazane kurierowi.</value>
+  </data>
+  <data name="Shop_Shipped" xml:space="preserve">
+    <value>Twoje zamówienie &lt;b&gt;{0}&lt;/b&gt; zostało przekazane kurierowi.</value>
+  </data>
+  <data name="Shop_TrackingNumber" xml:space="preserve">
+    <value>Numer przesyłki: &lt;b&gt;{0}&lt;/b&gt;</value>
+  </data>
+  <data name="Shop_CashOnDeliveryReminder" xml:space="preserve">
+    <value>Przygotuj &lt;b&gt;{0}&lt;/b&gt; dla kuriera, który pobierze płatność przy odbiorze.</value>
+  </data>
+  <data name="Shop_ShippingAddress" xml:space="preserve">
+    <value>Adres dostawy:</value>
+  </data>
+  <data name="Shop_OrderDetails" xml:space="preserve">
+    <value>Szczegóły zamówienia:</value>
+  </data>
+  <data name="Shop_Subtotal" xml:space="preserve">
+    <value>Suma częściowa:</value>
+  </data>
+  <data name="Shop_Discount" xml:space="preserve">
+    <value>Rabat</value>
+  </data>
+  <data name="Shop_Shipping" xml:space="preserve">
+    <value>Dostawa:</value>
+  </data>
+  <data name="Shop_FreeShipping" xml:space="preserve">
+    <value>Darmowa dostawa</value>
+  </data>
+  <data name="Shop_Total" xml:space="preserve">
+    <value>Razem:</value>
+  </data>
+  <data name="Shop_ViewOrder" xml:space="preserve">
+    <value>Zobacz zamówienie</value>
+  </data>
+  <data name="Shop_SignOff" xml:space="preserve">
+    <value>Pozdrawiamy, zespół Bellum Gens!</value>
+  </data>
+  <data name="Push_TeamInvite" xml:space="preserve">
+    <value>Otrzymałeś zaproszenie do drużyny {0}</value>
+  </data>
+  <data name="Push_InviteAccepted" xml:space="preserve">
+    <value>{0} przyjął zaproszenie do {1}!</value>
+  </data>
+  <data name="Push_TeamApplication" xml:space="preserve">
+    <value>{0} chce dołączyć do {1}</value>
+  </data>
+  <data name="Push_ApplicationAccepted" xml:space="preserve">
+    <value>Zostałeś przyjęty do drużyny {0}</value>
+  </data>
+  <data name="Push_StrategyComments" xml:space="preserve">
+    <value>Nowe komentarze do Twojej strategii</value>
+  </data>
+  <data name="Push_Checkin" xml:space="preserve">
+    <value>Czas na check-in</value>
+  </data>
+  <data name="Push_ViewTeam" xml:space="preserve">
+    <value>Zobacz drużynę</value>
+  </data>
+  <data name="Push_ViewPlayer" xml:space="preserve">
+    <value>Zobacz gracza</value>
+  </data>
+  <data name="Push_ViewComments" xml:space="preserve">
+    <value>Zobacz komentarze</value>
+  </data>
+  <data name="Push_CheckIn" xml:space="preserve">
+    <value>Check-in</value>
+  </data>
+</root>

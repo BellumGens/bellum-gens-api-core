@@ -1,4 +1,5 @@
 using BellumGens.Api.Controllers;
+using BellumGens.Api.Core.Localization;
 using BellumGens.Api.Core.Models;
 using BellumGens.Api.Core.Providers;
 using Microsoft.AspNetCore.Identity;
@@ -336,7 +337,12 @@ namespace BellumGens.Api.Core.Tests
 
 			var result = await controller.CreateOrder(TestUtils.CreateOrderRequest(Line(product, 2)));
 
-			Assert.IsType<ConflictObjectResult>(result);
+			var problem = Assert.IsType<ApiProblemDetails>(Assert.IsType<ConflictObjectResult>(result).Value);
+			Assert.Equal("shop.orderInvalid", problem.Code);
+			var error = Assert.Single(problem.Errors!);
+			Assert.Equal("shop.lowStock", error.Code);
+			Assert.Equal(product.Name, error.Params!["product"]);
+			Assert.IsType<QuoteResult>(problem.Extensions["quote"]);
 			Assert.Empty(db.ShopOrders);
 			Assert.Equal(1, product.StockQuantity);
 		}

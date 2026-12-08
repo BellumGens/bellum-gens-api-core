@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using BellumGens.Api.Controllers;
+using BellumGens.Api.Core.Localization;
 using BellumGens.Api.Core.Models;
 using BellumGens.Api.Core.Providers;
 using Microsoft.AspNetCore.Identity;
@@ -615,7 +616,7 @@ namespace BellumGens.Api.Core.Tests
 			});
 
 			var badRequest = Assert.IsType<BadRequestObjectResult>(result);
-			Assert.Contains("team editor", badRequest.Value?.ToString(), StringComparison.OrdinalIgnoreCase);
+			Assert.Equal("team.editorRequired", TestUtils.ProblemCode(badRequest.Value));
 			Assert.Empty(await dbContext.CSGOStrategies.ToListAsync(TestContext.Current.CancellationToken));
 			_mockStorageService.Verify(s => s.SaveImage(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
 		}
@@ -798,7 +799,7 @@ namespace BellumGens.Api.Core.Tests
 			});
 
 			var badRequest = Assert.IsType<BadRequestObjectResult>(result);
-			Assert.Equal("Invalid image data", badRequest.Value);
+			Assert.Equal("imageUploadFailed", TestUtils.ProblemCode(badRequest.Value));
 			_mockStorageService.Verify(s => s.SaveImage("not-valid-base64", stratId.ToString()), Times.Once);
 			var stored = await dbContext.CSGOStrategies.FindAsync([stratId], TestContext.Current.CancellationToken);
 			Assert.NotNull(stored);
@@ -1130,7 +1131,7 @@ namespace BellumGens.Api.Core.Tests
 			});
 
 			var badRequest = Assert.IsType<BadRequestObjectResult>(result);
-			Assert.Equal("Invalid image data", badRequest.Value);
+			Assert.Equal("imageUploadFailed", TestUtils.ProblemCode(badRequest.Value));
 			_mockStorageService.Verify(s => s.SaveImage("not-valid-base64", It.IsAny<string>()), Times.Once);
 			Assert.Empty(await dbContext.CSGOStrategies.ToListAsync(TestContext.Current.CancellationToken));
 		}

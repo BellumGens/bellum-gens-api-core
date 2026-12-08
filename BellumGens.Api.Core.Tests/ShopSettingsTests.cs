@@ -107,7 +107,8 @@ namespace BellumGens.Api.Core.Tests
 
 			Assert.Equal(6m, before.ShippingCost);
 			Assert.Equal(8m, after.ShippingCost);
-			Assert.Equal("Quantity must be between 1 and 3.", overLimit.Lines[0].Problem);
+			Assert.Equal("shop.quantityOutOfRange", overLimit.Lines[0].Problem?.Code);
+			Assert.Equal(3, overLimit.Lines[0].Problem!.Params!["max"]);
 		}
 
 		[Fact]

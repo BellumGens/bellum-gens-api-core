@@ -1,5 +1,6 @@
 ﻿
 using BellumGens.Api.Controllers;
+using BellumGens.Api.Core.Localization;
 using BellumGens.Api.Core.Models;
 using BellumGens.Api.Core.Providers;
 using Microsoft.AspNetCore.Identity;
@@ -1152,7 +1153,7 @@ namespace BellumGens.Api.Core.Tests
 			var result = await controller.GetTeamApplications(teamId);
 
 			var badRequest = Assert.IsType<BadRequestObjectResult>(result);
-			Assert.IsType<string>(badRequest.Value);
+			Assert.Equal("team.adminRequired", TestUtils.ProblemCode(badRequest.Value));
 		}
 
 		// ---- ApplyToTeam ----

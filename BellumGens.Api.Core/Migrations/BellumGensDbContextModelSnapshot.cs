@@ -126,6 +126,10 @@ namespace BellumGens.Api.Core.Migrations
                     b.Property<TimeSpan?>("ExpirationTime")
                         .HasColumnType("time");
 
+                    b.Property<string>("Language")
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
                     b.Property<string>("UserId")
                         .HasColumnType("nvarchar(450)");
 
@@ -1190,6 +1194,10 @@ namespace BellumGens.Api.Core.Migrations
 
                     b.Property<string>("Hash")
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Language")
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
 
                     b.Property<string>("LastName")
                         .HasColumnType("nvarchar(max)");

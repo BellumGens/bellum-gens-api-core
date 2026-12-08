@@ -1,4 +1,5 @@
-﻿using BellumGens.Api.Core.Models;
+﻿using BellumGens.Api.Core.Localization;
+using BellumGens.Api.Core.Models;
 using BellumGens.Api.Core.Providers;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -48,7 +49,7 @@ namespace BellumGens.Api.Controllers
 		{
 			if (!await UserIsTeamMember(teamId))
 			{
-				return BadRequest("You're not a member of this team.");
+				return BadRequest(ApiMessages.TeamMemberRequired);
 			}
 			return Ok(await _dbContext.CSGOStrategies.Include(s => s.Comments).Include(s => s.Votes).Include(s => s.User).Where(s => s.TeamId == teamId).ToListAsync());
 		}
@@ -62,7 +63,7 @@ namespace BellumGens.Api.Controllers
 				var strategies = await _dbContext.CSGOStrategies.Include(s => s.User).Where(s => s.UserId == userId).OrderByDescending(s => s.LastUpdated).ToListAsync();
 				return Ok(strategies);
 			}
-			return BadRequest("You need to authenticate first.");
+			return BadRequest(ApiMessages.SignInRequired);
 		}
 
 		[Route("Strat")]
@@ -74,7 +75,7 @@ namespace BellumGens.Api.Controllers
 			{
 				if (!await UserIsTeamMember(strat.TeamId.Value))
 				{
-					return BadRequest("You need to be team editor.");
+					return BadRequest(ApiMessages.TeamEditorRequired);
 				}
 			}
 
@@ -82,7 +83,7 @@ namespace BellumGens.Api.Controllers
 			{
 				return Ok(strat);
 			}
-			return BadRequest("Strat not found or user is not team member.");
+			return BadRequest(ApiMessages.StrategyNotFound);
 		}
 
 		[Route("Strategy")]
@@ -93,7 +94,7 @@ namespace BellumGens.Api.Controllers
 			{
 				if (!await UserIsTeamEditor(strategy.TeamId.Value))
 				{
-					return BadRequest("You need to be team editor.");
+					return BadRequest(ApiMessages.TeamEditorRequired);
 				}
 			}
 
@@ -104,7 +105,7 @@ namespace BellumGens.Api.Controllers
 				entity = await UserCanEdit(strategy.Id);
 				if (entity == null && await _dbContext.CSGOStrategies.AnyAsync(s => s.Id == strategy.Id))
 				{
-					return BadRequest("You cannot edit this strategy.");
+					return BadRequest(ApiMessages.StrategyCannotEdit);
 				}
 			}
 
@@ -124,9 +125,14 @@ namespace BellumGens.Api.Controllers
 					{
 						strategy.StratImage = await _fileService.SaveImage(strategy.StratImage, strategy.Id.ToString());
 					}
+					catch (NotSupportedException)
+					{
+						return BadRequest(ApiMessages.ImageTypeNotSupported);
+					}
 					catch (Exception e)
 					{
-						return BadRequest(e.Message);
+						_logger.LogError(e, "Uploading the image of strategy {StrategyId} failed.", strategy.Id);
+						return BadRequest(ApiMessages.ImageUploadFailed);
 					}
 				}
 				_dbContext.Attach(strategy).State = EntityState.Added;
@@ -149,9 +155,14 @@ namespace BellumGens.Api.Controllers
 					{
 						strategy.StratImage = await _fileService.SaveImage(strategy.StratImage, strategy.Id.ToString());
 					}
+					catch (NotSupportedException)
+					{
+						return BadRequest(ApiMessages.ImageTypeNotSupported);
+					}
 					catch (Exception e)
 					{
-						return BadRequest(e.Message);
+						_logger.LogError(e, "Uploading the image of strategy {StrategyId} failed.", strategy.Id);
+						return BadRequest(ApiMessages.ImageUploadFailed);
 					}
 				}
 				_dbContext.Entry(entity).CurrentValues.SetValues(strategy);
@@ -164,7 +175,7 @@ namespace BellumGens.Api.Controllers
 			catch (DbUpdateException e)
 			{
 				System.Diagnostics.Trace.TraceError("User Strategy submit error: " + e.Message);
-				return BadRequest("Something went wrong...");
+				return BadRequest(ApiMessages.Generic);
 			}
 			return Ok(strategy);
 		}
@@ -176,14 +187,14 @@ namespace BellumGens.Api.Controllers
 			CSGOStrategy entity = await UserCanEdit(id);
 			if (entity == null)
 			{
-				return BadRequest("You need to be team editor.");
+				return BadRequest(ApiMessages.TeamEditorRequired);
 			}
 
 			if (entity.TeamId != null && entity.TeamId != Guid.Empty)
 			{
 				if (!await UserIsTeamEditor(entity.TeamId.Value))
 				{
-					return BadRequest("You need to be team editor to delete this strategy.");
+					return BadRequest(ApiMessages.StrategyDeleteRequiresEditor);
 				}
 			}
 
@@ -196,7 +207,7 @@ namespace BellumGens.Api.Controllers
 			catch (DbUpdateException e)
 			{
 				System.Diagnostics.Trace.TraceError("Delete user strategy error: " + e.Message);
-				return BadRequest("Something went wrong...");
+				return BadRequest(ApiMessages.Generic);
 			}
 			return Ok("Ok");
 		}
@@ -238,7 +249,7 @@ namespace BellumGens.Api.Controllers
 			catch (DbUpdateException e)
 			{
 				System.Diagnostics.Trace.TraceError("Vote user strategy error: " + e.Message);
-				return BadRequest("Something went wrong...");
+				return BadRequest(ApiMessages.Generic);
 			}
 			return Ok(vote);
 		}
@@ -270,7 +281,7 @@ namespace BellumGens.Api.Controllers
 			catch (DbUpdateException e)
 			{
 				System.Diagnostics.Trace.TraceError("Comment user strategy error: " + e.Message);
-				return BadRequest("Something went wrong...");
+				return BadRequest(ApiMessages.Generic);
 			}
 
 			if (strat != null && strat.UserId != user.Id)
@@ -290,7 +301,7 @@ namespace BellumGens.Api.Controllers
 			var comment = await _dbContext.StrategyComments.FindAsync(id);
 			if (comment == null || comment.UserId != user.Id)
 			{
-				return BadRequest("Could not delete this user comment...");
+				return BadRequest(ApiMessages.CommentNotDeleted);
 			}
 
 			_dbContext.StrategyComments.Remove(comment);
@@ -301,7 +312,7 @@ namespace BellumGens.Api.Controllers
 			catch (DbUpdateException e)
 			{
 				System.Diagnostics.Trace.TraceError("Delete user strategy comment error: " + e.Message);
-				return BadRequest("Something went wrong...");
+				return BadRequest(ApiMessages.Generic);
 			}
 			return Ok(comment);
 		}

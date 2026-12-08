@@ -1,0 +1,141 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="ConfirmEmail_Subject" xml:space="preserve">
+    <value>Bevestig je e-mailadres</value>
+  </data>
+  <data name="ConfirmEmail_Body" xml:space="preserve">
+    <value>&lt;p&gt;Hallo,&lt;/p&gt;&lt;p&gt;Je hebt je account op &lt;a href='https://bellumgens.com' target='_blank'&gt;bellumgens.com&lt;/a&gt; bijgewerkt met dit e-mailadres.&lt;/p&gt;&lt;p&gt;Volg deze &lt;a href='{0}' target='_blank'&gt;link&lt;/a&gt; om je e-mailadres te bevestigen.&lt;/p&gt;&lt;p&gt;Het Bellum Gens-team&lt;/p&gt;&lt;p&gt;&lt;a href='https://bellumgens.com' target='_blank'&gt;https://bellumgens.com&lt;/a&gt;&lt;/p&gt;</value>
+  </data>
+  <data name="EblRegistration_Subject" xml:space="preserve">
+    <value>Je inschrijving is ontvangen</value>
+  </data>
+  <data name="EblRegistration_GameCounterStrike" xml:space="preserve">
+    <value>Je inschrijving is voor de Counter-Strike-competitie</value>
+  </data>
+  <data name="EblRegistration_GameDota2" xml:space="preserve">
+    <value>Je inschrijving is voor de Dota 2-competitie</value>
+  </data>
+  <data name="EblRegistration_GameStarCraft2" xml:space="preserve">
+    <value>Je inschrijving is voor de StarCraft II-competitie, met de battletag {0}</value>
+  </data>
+  <data name="EblRegistration_Fee" xml:space="preserve">
+    <value> (60 BGN incl. btw voor de StarCraft II-competitie, of 300 BGN incl. btw voor de Counter-Strike-competitie)</value>
+  </data>
+  <data name="EblRegistration_Body" xml:space="preserve">
+    <value>&lt;p&gt;Hallo {0},&lt;/p&gt;&lt;p&gt;We hebben je inschrijving voor de Esports Business League ontvangen. Je hebt daarin aangegeven dat je momenteel werkt bij &lt;b&gt;{1}&lt;/b&gt;. {2}. Je inschrijving wordt bevestigd zodra je het inschrijfgeld{3} hebt betaald.&lt;/p&gt;&lt;p&gt;Onze bankrekening:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Bank: &lt;b&gt;{4}&lt;/b&gt;&lt;/li&gt;&lt;li&gt;Rekeninghouder: &lt;b&gt;{5}&lt;/b&gt;&lt;/li&gt;&lt;li&gt;Rekening: &lt;b&gt;{6}&lt;/b&gt;&lt;/li&gt;&lt;li&gt;BIC: &lt;b&gt;{7}&lt;/b&gt;&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Vermeld bij de betaling de unieke code die we voor je inschrijving hebben aangemaakt: &lt;b&gt;{8}&lt;/b&gt;. Je vindt de code ook in je profiel op onze site.&lt;/p&gt;&lt;p&gt;Heb je een factuur nodig? Neem dan contact met ons op via &lt;a href='mailto:info@eb-league.com'&gt;info@eb-league.com&lt;/a&gt;!&lt;/p&gt;&lt;p&gt;Kom ook naar onze &lt;a href='https://discord.gg/bnTcpa9'&gt;Discord-server&lt;/a&gt;!&lt;/p&gt;&lt;p&gt;Groeten van het Bellum Gens-team!&lt;/p&gt;&lt;a href='https://eb-league.com' target='_blank'&gt;https://eb-league.com&lt;/a&gt;</value>
+  </data>
+  <data name="BgeRegistration_Subject" xml:space="preserve">
+    <value>BGE: inschrijving ontvangen</value>
+  </data>
+  <data name="BgeRegistration_Body" xml:space="preserve">
+    <value>&lt;p&gt;Hallo {0},&lt;/p&gt;&lt;p&gt;We hebben je inschrijving voor {1} ontvangen, met de battletag {2}.&lt;/p&gt;&lt;p&gt;2 uur voor de start van de wedstrijden is er een check-in. Zorg dat je op tijd incheckt!&lt;/p&gt;&lt;p&gt;Bedankt namens het Bellum Gens-team, en GL HF!&lt;/p&gt;&lt;a href='https://bellumgens.com' target='_blank'&gt;https://bellumgens.com&lt;/a&gt;</value>
+  </data>
+  <data name="Checkin_Subject" xml:space="preserve">
+    <value>BGE: tijd om in te checken</value>
+  </data>
+  <data name="Checkin_Body" xml:space="preserve">
+    <value>&lt;p&gt;Hallo {0},&lt;/p&gt;&lt;p&gt;De check-in voor {1} is begonnen. &lt;a href='{2}' target='_blank'&gt;Gebruik deze link&lt;/a&gt; om binnen het komende uur in te checken.&lt;/p&gt;&lt;p&gt;Alle communicatie tijdens de wedstrijden verloopt via onze Discord-server. &lt;a href='https://discord.gg/bnTcpa9' target='_blank'&gt;Kom erbij&lt;/a&gt;!&lt;/p&gt;&lt;p&gt;Bedankt namens het Bellum Gens-team, en GL HF in je wedstrijden!&lt;/p&gt;&lt;a href='https://bellumgens.com' target='_blank'&gt;https://bellumgens.com&lt;/a&gt;</value>
+  </data>
+  <data name="Shop_SubjectCashOnDelivery" xml:space="preserve">
+    <value>Bestelling {0} is bevestigd</value>
+  </data>
+  <data name="Shop_SubjectPaid" xml:space="preserve">
+    <value>Bestelling {0} is betaald</value>
+  </data>
+  <data name="Shop_SubjectShipped" xml:space="preserve">
+    <value>Bestelling {0} is verzonden</value>
+  </data>
+  <data name="Shop_Greeting" xml:space="preserve">
+    <value>Hallo {0},</value>
+  </data>
+  <data name="Shop_ReceivedCashOnDelivery" xml:space="preserve">
+    <value>We hebben bestelling &lt;b&gt;{0}&lt;/b&gt; ontvangen. Bedankt! Je betaalt &lt;b&gt;{1}&lt;/b&gt; aan de koerier bij levering.</value>
+  </data>
+  <data name="Shop_ReceivedPaid" xml:space="preserve">
+    <value>We hebben je betaling voor bestelling &lt;b&gt;{0}&lt;/b&gt; ontvangen. Bedankt!</value>
+  </data>
+  <data name="Shop_EventPickup" xml:space="preserve">
+    <value>Je kunt je bestelling ophalen op ons volgende evenement. We nemen contact met je op met de details.</value>
+  </data>
+  <data name="Shop_CourierNotice" xml:space="preserve">
+    <value>We mailen je opnieuw zodra de bestelling aan de koerier is overgedragen.</value>
+  </data>
+  <data name="Shop_Shipped" xml:space="preserve">
+    <value>Je bestelling &lt;b&gt;{0}&lt;/b&gt; is aan de koerier overgedragen.</value>
+  </data>
+  <data name="Shop_TrackingNumber" xml:space="preserve">
+    <value>Trackingnummer: &lt;b&gt;{0}&lt;/b&gt;</value>
+  </data>
+  <data name="Shop_CashOnDeliveryReminder" xml:space="preserve">
+    <value>Houd &lt;b&gt;{0}&lt;/b&gt; klaar voor de koerier, die de betaling bij levering int.</value>
+  </data>
+  <data name="Shop_ShippingAddress" xml:space="preserve">
+    <value>Verzendadres:</value>
+  </data>
+  <data name="Shop_OrderDetails" xml:space="preserve">
+    <value>Bestelgegevens:</value>
+  </data>
+  <data name="Shop_Subtotal" xml:space="preserve">
+    <value>Subtotaal:</value>
+  </data>
+  <data name="Shop_Discount" xml:space="preserve">
+    <value>Korting</value>
+  </data>
+  <data name="Shop_Shipping" xml:space="preserve">
+    <value>Verzending:</value>
+  </data>
+  <data name="Shop_FreeShipping" xml:space="preserve">
+    <value>Gratis verzending</value>
+  </data>
+  <data name="Shop_Total" xml:space="preserve">
+    <value>Totaal:</value>
+  </data>
+  <data name="Shop_ViewOrder" xml:space="preserve">
+    <value>Bekijk je bestelling</value>
+  </data>
+  <data name="Shop_SignOff" xml:space="preserve">
+    <value>Groeten van het Bellum Gens-team!</value>
+  </data>
+  <data name="Push_TeamInvite" xml:space="preserve">
+    <value>Je bent uitgenodigd om lid te worden van team {0}</value>
+  </data>
+  <data name="Push_InviteAccepted" xml:space="preserve">
+    <value>{0} heeft je uitnodiging voor {1} geaccepteerd!</value>
+  </data>
+  <data name="Push_TeamApplication" xml:space="preserve">
+    <value>{0} wil lid worden van {1}</value>
+  </data>
+  <data name="Push_ApplicationAccepted" xml:space="preserve">
+    <value>Je bent toegelaten tot team {0}</value>
+  </data>
+  <data name="Push_StrategyComments" xml:space="preserve">
+    <value>Nieuwe reacties op je strategie</value>
+  </data>
+  <data name="Push_Checkin" xml:space="preserve">
+    <value>Tijd om in te checken</value>
+  </data>
+  <data name="Push_ViewTeam" xml:space="preserve">
+    <value>Team bekijken</value>
+  </data>
+  <data name="Push_ViewPlayer" xml:space="preserve">
+    <value>Speler bekijken</value>
+  </data>
+  <data name="Push_ViewComments" xml:space="preserve">
+    <value>Reacties bekijken</value>
+  </data>
+  <data name="Push_CheckIn" xml:space="preserve">
+    <value>Inchecken</value>
+  </data>
+</root>

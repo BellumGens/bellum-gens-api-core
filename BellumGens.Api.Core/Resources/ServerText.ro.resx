@@ -1,0 +1,141 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="ConfirmEmail_Subject" xml:space="preserve">
+    <value>Confirmă-ți adresa de e-mail</value>
+  </data>
+  <data name="ConfirmEmail_Body" xml:space="preserve">
+    <value>&lt;p&gt;Salut,&lt;/p&gt;&lt;p&gt;Ți-ai actualizat contul de pe &lt;a href='https://bellumgens.com' target='_blank'&gt;bellumgens.com&lt;/a&gt; cu această adresă de e-mail.&lt;/p&gt;&lt;p&gt;Pentru a-ți confirma adresa de e-mail, accesează acest &lt;a href='{0}' target='_blank'&gt;link&lt;/a&gt;.&lt;/p&gt;&lt;p&gt;Echipa Bellum Gens&lt;/p&gt;&lt;p&gt;&lt;a href='https://bellumgens.com' target='_blank'&gt;https://bellumgens.com&lt;/a&gt;&lt;/p&gt;</value>
+  </data>
+  <data name="EblRegistration_Subject" xml:space="preserve">
+    <value>Înscrierea ta a fost primită</value>
+  </data>
+  <data name="EblRegistration_GameCounterStrike" xml:space="preserve">
+    <value>Înscrierea ta este pentru liga de Counter-Strike</value>
+  </data>
+  <data name="EblRegistration_GameDota2" xml:space="preserve">
+    <value>Înscrierea ta este pentru liga de Dota 2</value>
+  </data>
+  <data name="EblRegistration_GameStarCraft2" xml:space="preserve">
+    <value>Înscrierea ta este pentru liga de StarCraft II, cu battle tag-ul {0}</value>
+  </data>
+  <data name="EblRegistration_Fee" xml:space="preserve">
+    <value> (60 BGN cu TVA pentru liga de StarCraft II sau 300 BGN cu TVA pentru liga de Counter-Strike)</value>
+  </data>
+  <data name="EblRegistration_Body" xml:space="preserve">
+    <value>&lt;p&gt;Salut {0},&lt;/p&gt;&lt;p&gt;Am primit înscrierea ta în Esports Business League. În ea ai menționat că lucrezi în prezent la &lt;b&gt;{1}&lt;/b&gt;. {2}. Înscrierea ta va fi confirmată după ce plătești taxa de participare{3}.&lt;/p&gt;&lt;p&gt;Contul nostru bancar:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Banca: &lt;b&gt;{4}&lt;/b&gt;&lt;/li&gt;&lt;li&gt;Titular: &lt;b&gt;{5}&lt;/b&gt;&lt;/li&gt;&lt;li&gt;Cont: &lt;b&gt;{6}&lt;/b&gt;&lt;/li&gt;&lt;li&gt;BIC: &lt;b&gt;{7}&lt;/b&gt;&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Te rugăm să treci în descrierea plății codul unic pe care l-am generat pentru înscrierea ta: &lt;b&gt;{8}&lt;/b&gt;. Găsești codul și în profilul tău de pe site-ul nostru.&lt;/p&gt;&lt;p&gt;Dacă ai nevoie de factură, contactează-ne la &lt;a href='mailto:info@eb-league.com'&gt;info@eb-league.com&lt;/a&gt;!&lt;/p&gt;&lt;p&gt;Alătură-te și &lt;a href='https://discord.gg/bnTcpa9'&gt;serverului nostru de Discord&lt;/a&gt;!&lt;/p&gt;&lt;p&gt;Salutări de la echipa Bellum Gens!&lt;/p&gt;&lt;a href='https://eb-league.com' target='_blank'&gt;https://eb-league.com&lt;/a&gt;</value>
+  </data>
+  <data name="BgeRegistration_Subject" xml:space="preserve">
+    <value>BGE: Înscriere primită</value>
+  </data>
+  <data name="BgeRegistration_Body" xml:space="preserve">
+    <value>&lt;p&gt;Salut {0},&lt;/p&gt;&lt;p&gt;Am primit înscrierea ta la {1}, cu battle tag-ul {2}.&lt;/p&gt;&lt;p&gt;Check-in-ul va avea loc cu 2 ore înainte de începerea meciurilor. Nu uita să faci check-in la timp!&lt;/p&gt;&lt;p&gt;Mulțumim din partea echipei Bellum Gens și GL HF!&lt;/p&gt;&lt;a href='https://bellumgens.com' target='_blank'&gt;https://bellumgens.com&lt;/a&gt;</value>
+  </data>
+  <data name="Checkin_Subject" xml:space="preserve">
+    <value>BGE: E timpul pentru check-in</value>
+  </data>
+  <data name="Checkin_Body" xml:space="preserve">
+    <value>&lt;p&gt;Salut {0},&lt;/p&gt;&lt;p&gt;Check-in-ul pentru {1} a început. &lt;a href='{2}' target='_blank'&gt;Folosește acest link&lt;/a&gt; pentru a face check-in în următoarea oră.&lt;/p&gt;&lt;p&gt;Toată comunicarea din timpul meciurilor are loc pe serverul nostru de Discord. &lt;a href='https://discord.gg/bnTcpa9' target='_blank'&gt;Alătură-te nouă acolo&lt;/a&gt;!&lt;/p&gt;&lt;p&gt;Mulțumim din partea echipei Bellum Gens și GL HF la meciuri!&lt;/p&gt;&lt;a href='https://bellumgens.com' target='_blank'&gt;https://bellumgens.com&lt;/a&gt;</value>
+  </data>
+  <data name="Shop_SubjectCashOnDelivery" xml:space="preserve">
+    <value>Comanda {0} a fost confirmată</value>
+  </data>
+  <data name="Shop_SubjectPaid" xml:space="preserve">
+    <value>Comanda {0} a fost plătită</value>
+  </data>
+  <data name="Shop_SubjectShipped" xml:space="preserve">
+    <value>Comanda {0} a fost expediată</value>
+  </data>
+  <data name="Shop_Greeting" xml:space="preserve">
+    <value>Salut {0},</value>
+  </data>
+  <data name="Shop_ReceivedCashOnDelivery" xml:space="preserve">
+    <value>Am primit comanda &lt;b&gt;{0}&lt;/b&gt;. Mulțumim! Vei plăti &lt;b&gt;{1}&lt;/b&gt; curierului la livrare.</value>
+  </data>
+  <data name="Shop_ReceivedPaid" xml:space="preserve">
+    <value>Am primit plata pentru comanda &lt;b&gt;{0}&lt;/b&gt;. Mulțumim!</value>
+  </data>
+  <data name="Shop_EventPickup" xml:space="preserve">
+    <value>Poți ridica comanda la următorul nostru eveniment. Te vom contacta cu detaliile.</value>
+  </data>
+  <data name="Shop_CourierNotice" xml:space="preserve">
+    <value>Îți vom trimite un nou e-mail când comanda va fi predată curierului.</value>
+  </data>
+  <data name="Shop_Shipped" xml:space="preserve">
+    <value>Comanda ta &lt;b&gt;{0}&lt;/b&gt; a fost predată curierului.</value>
+  </data>
+  <data name="Shop_TrackingNumber" xml:space="preserve">
+    <value>Număr de urmărire: &lt;b&gt;{0}&lt;/b&gt;</value>
+  </data>
+  <data name="Shop_CashOnDeliveryReminder" xml:space="preserve">
+    <value>Te rugăm să ai pregătită suma de &lt;b&gt;{0}&lt;/b&gt; pentru curier, care încasează plata la livrare.</value>
+  </data>
+  <data name="Shop_ShippingAddress" xml:space="preserve">
+    <value>Adresa de livrare:</value>
+  </data>
+  <data name="Shop_OrderDetails" xml:space="preserve">
+    <value>Detaliile comenzii:</value>
+  </data>
+  <data name="Shop_Subtotal" xml:space="preserve">
+    <value>Subtotal:</value>
+  </data>
+  <data name="Shop_Discount" xml:space="preserve">
+    <value>Reducere</value>
+  </data>
+  <data name="Shop_Shipping" xml:space="preserve">
+    <value>Livrare:</value>
+  </data>
+  <data name="Shop_FreeShipping" xml:space="preserve">
+    <value>Livrare gratuită</value>
+  </data>
+  <data name="Shop_Total" xml:space="preserve">
+    <value>Total:</value>
+  </data>
+  <data name="Shop_ViewOrder" xml:space="preserve">
+    <value>Vezi comanda</value>
+  </data>
+  <data name="Shop_SignOff" xml:space="preserve">
+    <value>Salutări de la echipa Bellum Gens!</value>
+  </data>
+  <data name="Push_TeamInvite" xml:space="preserve">
+    <value>Ai fost invitat să te alături echipei {0}</value>
+  </data>
+  <data name="Push_InviteAccepted" xml:space="preserve">
+    <value>{0} a acceptat invitația ta în {1}!</value>
+  </data>
+  <data name="Push_TeamApplication" xml:space="preserve">
+    <value>{0} a aplicat pentru a se alătura echipei {1}</value>
+  </data>
+  <data name="Push_ApplicationAccepted" xml:space="preserve">
+    <value>Ai fost acceptat în echipa {0}</value>
+  </data>
+  <data name="Push_StrategyComments" xml:space="preserve">
+    <value>Comentarii noi la strategia ta</value>
+  </data>
+  <data name="Push_Checkin" xml:space="preserve">
+    <value>E timpul pentru check-in</value>
+  </data>
+  <data name="Push_ViewTeam" xml:space="preserve">
+    <value>Vezi echipa</value>
+  </data>
+  <data name="Push_ViewPlayer" xml:space="preserve">
+    <value>Vezi jucătorul</value>
+  </data>
+  <data name="Push_ViewComments" xml:space="preserve">
+    <value>Vezi comentariile</value>
+  </data>
+  <data name="Push_CheckIn" xml:space="preserve">
+    <value>Check-in</value>
+  </data>
+</root>

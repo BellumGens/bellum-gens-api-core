@@ -53,5 +53,56 @@ namespace BellumGens.Api.Core.Tests
 			Assert.Equal("testP256dh", savedSub.P256dh);
 			Assert.Equal("testAuth", savedSub.Auth);
 		}
+
+		private static PushController CreateController(BellumGensDbContext dbContext)
+		{
+			var mockUserManager = TestUtils.CreateMockUserManager();
+			var controller = new PushController(
+				mockUserManager.Object, TestUtils.CreateMockRoleManager().Object, TestUtils.CreateMockSignInManager(mockUserManager).Object,
+				TestUtils.CreateMockEmailService().Object, dbContext, TestUtils.CreateMockLogger<PushController>().Object);
+			TestUtils.SetupControllerContext(controller, TestUtils.CreateUnauthenticatedUser());
+			return controller;
+		}
+
+		private static BellumGensPushSubscriptionViewModel Subscription() => new()
+		{
+			Endpoint = "https://push.example.com/test",
+			Keys = new BellumGensPushSubscriptionViewModel.SubKeys { P256dh = "testP256dh", Auth = "testAuth" }
+		};
+
+		[Fact]
+		public async Task Subscribe_SavesTheLanguageOfTheApp()
+		{
+			using var dbContext = TestUtils.CreateInMemoryDbContext();
+
+			using (new TestUtils.UICultureScope("fr-FR"))
+			{
+				await CreateController(dbContext).Subscribe(Subscription());
+			}
+
+			Assert.Equal("fr", Assert.Single(dbContext.BellumGensPushSubscriptions).Language);
+		}
+
+		[Fact]
+		public async Task Subscribe_KnownSubscription_TakesTheNewLanguage()
+		{
+			using var dbContext = TestUtils.CreateInMemoryDbContext();
+			dbContext.BellumGensPushSubscriptions.Add(new BellumGensPushSubscription
+			{
+				Endpoint = "https://push.example.com/test", P256dh = "testP256dh", Auth = "testAuth", UserId = "user1", Language = "en"
+			});
+			dbContext.SaveChanges();
+
+			IActionResult result;
+			using (new TestUtils.UICultureScope("nb-NO"))
+			{
+				result = await CreateController(dbContext).Subscribe(Subscription());
+			}
+
+			Assert.IsType<OkObjectResult>(result);
+			var saved = Assert.Single(dbContext.BellumGensPushSubscriptions);
+			Assert.Equal("nb", saved.Language);
+			Assert.Equal("user1", saved.UserId);
+		}
 	}
 }

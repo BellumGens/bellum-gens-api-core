@@ -10,7 +10,7 @@ namespace BellumGens.Api.Core.Tests
 		{
 			var invite = new TeamInvite { TeamId = Guid.NewGuid(), InvitedUserId = "user1" };
 
-			var wrapper = new BellumGensNotificationWrapper(invite);
+			var wrapper = new BellumGensNotificationWrapper(invite, "en");
 
 			Assert.NotNull(wrapper.Notification);
 			Assert.Equal(invite.TeamId, wrapper.Notification.Data);
@@ -26,7 +26,7 @@ namespace BellumGens.Api.Core.Tests
 				Team = new CSGOTeam { TeamName = "Team1" }
 			};
 
-			var wrapper = new BellumGensNotificationWrapper(invite, NotificationState.Accepted);
+			var wrapper = new BellumGensNotificationWrapper(invite, NotificationState.Accepted, "en");
 
 			Assert.Equal("sc2player has accepted your invitation to join Team1!", wrapper.Notification.Title);
 			Assert.Null(wrapper.Notification.Icon);
@@ -42,7 +42,7 @@ namespace BellumGens.Api.Core.Tests
 				Team = new CSGOTeam { TeamName = "Team1" }
 			};
 
-			var wrapper = new BellumGensNotificationWrapper(application);
+			var wrapper = new BellumGensNotificationWrapper(application, "en");
 
 			Assert.Equal("sc2player has applied to join Team1", wrapper.Notification.Title);
 			Assert.Null(wrapper.Notification.Icon);
@@ -53,7 +53,7 @@ namespace BellumGens.Api.Core.Tests
 		{
 			var application = new TeamApplication { ApplicantId = "user1", TeamId = Guid.NewGuid() };
 
-			var wrapper = new BellumGensNotificationWrapper(application, NotificationState.Accepted);
+			var wrapper = new BellumGensNotificationWrapper(application, NotificationState.Accepted, "en");
 
 			Assert.Equal(application.TeamId, wrapper.Notification.Data);
 		}

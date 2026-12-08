@@ -1,3 +1,4 @@
+using BellumGens.Api.Core.Localization;
 using BellumGens.Api.Core.Models;
 using BellumGens.Api.Core.Models.Extensions;
 using BellumGens.Api.Core.Providers;
@@ -115,7 +116,7 @@ namespace BellumGens.Api.Controllers
 			catch (DbUpdateException e)
 			{
 				_logger.LogError(e, "Could not create product {Name}.", product.Name);
-				return Conflict("The product could not be saved. Is the slug unique?");
+				return Conflict(ApiMessages.ProductSlugTaken);
 			}
 			InvalidateCatalogCache();
 			return Ok(product);
@@ -202,12 +203,12 @@ namespace BellumGens.Api.Controllers
 			catch (DbUpdateConcurrencyException)
 			{
 				// An order took or released stock between loading the product and saving it.
-				return Conflict("The product changed while it was being saved. Reload it and try again.");
+				return Conflict(ApiMessages.ProductChanged);
 			}
 			catch (DbUpdateException e)
 			{
 				_logger.LogError(e, "Could not update product {Id}.", id);
-				return Conflict("The product could not be saved. Is the slug unique?");
+				return Conflict(ApiMessages.ProductSlugTaken);
 			}
 			InvalidateCatalogCache();
 			return Ok(entity);
@@ -261,11 +262,11 @@ namespace BellumGens.Api.Controllers
 			catch (Exception e)
 			{
 				_logger.LogError(e, "Could not upload the image for product {Id}.", id);
-				return BadRequest("The image could not be uploaded.");
+				return BadRequest(ApiMessages.ImageUploadFailed);
 			}
 			if (string.IsNullOrEmpty(url))
 			{
-				return BadRequest("The image must be a base64 encoded PNG data URL.");
+				return BadRequest(ApiMessages.ImageNotPng);
 			}
 			entity.ImageUrl = url;
 			entity.UpdatedOn = DateTimeOffset.Now;
@@ -324,11 +325,11 @@ namespace BellumGens.Api.Controllers
 			}
 			catch (ShopValidationException e)
 			{
-				return BadRequest(e.Message);
+				return BadRequest(e.Problems[0]);
 			}
 			catch (DbUpdateConcurrencyException)
 			{
-				return Conflict("The order changed while it was being updated. Reload it and try again.");
+				return Conflict(ApiMessages.OrderChanged);
 			}
 			return Ok(order);
 		}
@@ -345,7 +346,7 @@ namespace BellumGens.Api.Controllers
 			// A cancelled order can still hold a completed payment when it was paid after its stock was released.
 			if (order.Status is not (OrderStatus.Paid or OrderStatus.Shipped or OrderStatus.Delivered or OrderStatus.Cancelled))
 			{
-				return BadRequest("Only paid orders can be refunded.");
+				return BadRequest(ApiMessages.RefundRequiresPaidOrder);
 			}
 			Payment completed = order.Payments
 				.Where(p => p.Status == PaymentStatus.Completed && !string.IsNullOrEmpty(p.ProviderOrderId))
@@ -353,7 +354,7 @@ namespace BellumGens.Api.Controllers
 				.FirstOrDefault();
 			if (completed == null)
 			{
-				return BadRequest("No completed payment was found for this order.");
+				return BadRequest(ApiMessages.RefundNoPayment);
 			}
 			try
 			{
@@ -362,7 +363,7 @@ namespace BellumGens.Api.Controllers
 			catch (Exception e)
 			{
 				_logger.LogError(e, "The payment provider rejected the refund for order {OrderNumber}.", order.OrderNumber);
-				return StatusCode(502, "The payment provider rejected the refund.");
+				return StatusCode(502, ApiMessages.RefundRejected);
 			}
 			await _orders.MarkRefundedAsync(order);
 			return Ok(order);
@@ -386,11 +387,11 @@ namespace BellumGens.Api.Controllers
 			promo.Code = OrderService.NormalizeCode(promo.Code);
 			if (promo.Code == null)
 			{
-				return BadRequest("A promo code is required.");
+				return BadRequest(ApiMessages.PromoCodeRequired);
 			}
 			if (await _dbContext.PromoCodes.AnyAsync(p => p.Code == promo.Code))
 			{
-				return Conflict("This promo code already exists.");
+				return Conflict(ApiMessages.PromoCodeExists);
 			}
 			promo.TimesUsed = 0;
 			_dbContext.PromoCodes.Add(promo);
@@ -456,7 +457,7 @@ namespace BellumGens.Api.Controllers
 			}
 			if (!_payments.IsConfigured)
 			{
-				return StatusCode(503, "The payment provider is not configured.");
+				return StatusCode(503, ApiMessages.PaymentProviderNotConfigured);
 			}
 			try
 			{
@@ -465,7 +466,7 @@ namespace BellumGens.Api.Controllers
 			catch (Exception e)
 			{
 				_logger.LogError(e, "Webhook registration with {Provider} failed.", _payments.Provider);
-				return StatusCode(502, "The payment provider rejected the webhook registration.");
+				return StatusCode(502, ApiMessages.WebhookRejected);
 			}
 		}
 

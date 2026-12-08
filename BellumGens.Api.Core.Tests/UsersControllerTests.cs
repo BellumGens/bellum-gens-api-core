@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using BellumGens.Api.Controllers;
+using BellumGens.Api.Core.Localization;
 using BellumGens.Api.Core.Models;
 using BellumGens.Api.Core.Providers;
 using Microsoft.AspNetCore.Identity;
@@ -624,7 +625,7 @@ namespace BellumGens.Api.Core.Tests
 			var result = await controller.SetPrimaryRole(PlaystyleRole.Awper, new Role { Id = PlaystyleRole.Awper, Name = "Awper" });
 
 			var badRequest = Assert.IsType<BadRequestObjectResult>(result);
-			Assert.Contains("Steam", badRequest.Value?.ToString(), StringComparison.OrdinalIgnoreCase);
+			Assert.Equal("user.steamAccountRequired", TestUtils.ProblemCode(badRequest.Value));
 			Assert.Empty(dbContext.CSGODetails);
 		}
 
@@ -637,7 +638,7 @@ namespace BellumGens.Api.Core.Tests
 			var result = await controller.SetSecondaryRole(PlaystyleRole.IGL, new Role { Id = PlaystyleRole.IGL, Name = "IGL" });
 
 			var badRequest = Assert.IsType<BadRequestObjectResult>(result);
-			Assert.Contains("Steam", badRequest.Value?.ToString(), StringComparison.OrdinalIgnoreCase);
+			Assert.Equal("user.steamAccountRequired", TestUtils.ProblemCode(badRequest.Value));
 			Assert.Empty(dbContext.CSGODetails);
 		}
 

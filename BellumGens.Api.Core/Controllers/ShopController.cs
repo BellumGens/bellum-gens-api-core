@@ -1,7 +1,9 @@
 using BellumGens.Api.Core;
+using BellumGens.Api.Core.Localization;
 using BellumGens.Api.Core.Models;
 using BellumGens.Api.Core.Providers;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -20,7 +22,6 @@ namespace BellumGens.Api.Controllers
 	public class ShopController : BaseController
 	{
 		public const string ProductsCacheKey = "shop:products";
-		private const string PaymentStartingMessage = "The payment is already being started. Please try again in a moment.";
 		private static readonly TimeSpan _productsCacheDuration = TimeSpan.FromMinutes(5);
 
 		private readonly IOrderService _orders;
@@ -94,7 +95,7 @@ namespace BellumGens.Api.Controllers
 		{
 			if (string.IsNullOrWhiteSpace(code))
 			{
-				return BadRequest("Promo code is required.");
+				return BadRequest(ApiMessages.PromoCodeRequired);
 			}
 			Promo promo = await _dbContext.PromoCodes.FindAsync(OrderService.NormalizeCode(code));
 			if (promo == null || !promo.IsUsable(DateTimeOffset.Now))
@@ -135,7 +136,7 @@ namespace BellumGens.Api.Controllers
 			if (payOnline && !_payments.IsConfigured)
 			{
 				_logger.LogError("Order refused: the payment provider is not configured.");
-				return StatusCode(503, "Payments are temporarily unavailable.");
+				return StatusCode(503, ApiMessages.PaymentsUnavailable);
 			}
 
 			if (request.ReplacesOrderId is Guid replacesId && await LoadOrderAsync(replacesId) is ShopOrder previous)
@@ -152,7 +153,12 @@ namespace BellumGens.Api.Controllers
 			}
 			catch (ShopValidationException e)
 			{
-				return Conflict(new { problems = e.Problems, quote = e.Quote });
+				ApiProblemDetails problem = new(ApiMessages.OrderInvalid, StatusCodes.Status409Conflict) { Errors = e.Problems };
+				if (e.Quote != null)
+				{
+					problem.Extensions["quote"] = e.Quote;
+				}
+				return Conflict(problem);
 			}
 
 			if (user != null && request.SaveAddress && order.DeliveryMethod == DeliveryMethod.Courier)
@@ -170,7 +176,7 @@ namespace BellumGens.Api.Controllers
 			if (response == null)
 			{
 				await _orders.CancelAsync(order, "The payment could not be started.");
-				return StatusCode(502, "The payment could not be started. Please try again.");
+				return StatusCode(502, ApiMessages.PaymentStartFailed);
 			}
 			return Ok(response);
 		}
@@ -202,19 +208,19 @@ namespace BellumGens.Api.Controllers
 
 			if (order.Status != OrderStatus.AwaitingPayment || order.ExpiresOn <= DateTimeOffset.Now)
 			{
-				return Conflict("This order can no longer be paid.");
+				return Conflict(ApiMessages.OrderNotPayable);
 			}
 			Payment latest = order.Payments.OrderByDescending(p => p.CreatedOn).FirstOrDefault();
 			if (latest != null && (latest.Status == PaymentStatus.Pending || latest.Status == PaymentStatus.Authorised))
 			{
 				// Without a provider order id the attempt is still being opened by a concurrent request.
 				return string.IsNullOrEmpty(latest.ProviderOrderId)
-					? Conflict(PaymentStartingMessage)
+					? Conflict(ApiMessages.PaymentStarting)
 					: Ok(ToResponse(order, latest));
 			}
 			if (!_payments.IsConfigured)
 			{
-				return StatusCode(503, "Payments are temporarily unavailable.");
+				return StatusCode(503, ApiMessages.PaymentsUnavailable);
 			}
 
 			OrderCreatedResponse response;
@@ -224,10 +230,10 @@ namespace BellumGens.Api.Controllers
 			}
 			catch (DbUpdateConcurrencyException)
 			{
-				return Conflict(PaymentStartingMessage);
+				return Conflict(ApiMessages.PaymentStarting);
 			}
 			return response == null
-				? StatusCode(502, "The payment could not be started. Please try again.")
+				? StatusCode(502, ApiMessages.PaymentStartFailed)
 				: Ok(response);
 		}
 
@@ -285,7 +291,7 @@ namespace BellumGens.Api.Controllers
 			}
 			ShippingAddress address = await SaveAddressAsync(user.Id, request);
 			return address == null
-				? Conflict($"You can save up to {ShopOptions.MaxSavedAddresses} addresses. Remove one first.")
+				? Conflict(ApiMessages.AddressLimit(ShopOptions.MaxSavedAddresses))
 				: Ok(address);
 		}
 

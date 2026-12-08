@@ -1,0 +1,141 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="ConfirmEmail_Subject" xml:space="preserve">
+    <value>Bekreft e-postadressen din</value>
+  </data>
+  <data name="ConfirmEmail_Body" xml:space="preserve">
+    <value>&lt;p&gt;Hei,&lt;/p&gt;&lt;p&gt;Du har oppdatert kontoen din på &lt;a href='https://bellumgens.com' target='_blank'&gt;bellumgens.com&lt;/a&gt; med denne e-postadressen.&lt;/p&gt;&lt;p&gt;Følg denne &lt;a href='{0}' target='_blank'&gt;lenken&lt;/a&gt; for å bekrefte e-postadressen din.&lt;/p&gt;&lt;p&gt;Bellum Gens-teamet&lt;/p&gt;&lt;p&gt;&lt;a href='https://bellumgens.com' target='_blank'&gt;https://bellumgens.com&lt;/a&gt;&lt;/p&gt;</value>
+  </data>
+  <data name="EblRegistration_Subject" xml:space="preserve">
+    <value>Påmeldingen din er mottatt</value>
+  </data>
+  <data name="EblRegistration_GameCounterStrike" xml:space="preserve">
+    <value>Påmeldingen din gjelder Counter-Strike-ligaen</value>
+  </data>
+  <data name="EblRegistration_GameDota2" xml:space="preserve">
+    <value>Påmeldingen din gjelder Dota 2-ligaen</value>
+  </data>
+  <data name="EblRegistration_GameStarCraft2" xml:space="preserve">
+    <value>Påmeldingen din gjelder StarCraft II-ligaen, med battle tag {0}</value>
+  </data>
+  <data name="EblRegistration_Fee" xml:space="preserve">
+    <value> (60 BGN inkl. mva. for StarCraft II-ligaen eller 300 BGN inkl. mva. for Counter-Strike-ligaen)</value>
+  </data>
+  <data name="EblRegistration_Body" xml:space="preserve">
+    <value>&lt;p&gt;Hei {0},&lt;/p&gt;&lt;p&gt;Vi har mottatt påmeldingen din til Esports Business League. I påmeldingen oppga du at du for tiden jobber i &lt;b&gt;{1}&lt;/b&gt;. {2}. Påmeldingen blir bekreftet når du har betalt deltakeravgiften{3}.&lt;/p&gt;&lt;p&gt;Bankkontoen vår:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Bank: &lt;b&gt;{4}&lt;/b&gt;&lt;/li&gt;&lt;li&gt;Kontoinnehaver: &lt;b&gt;{5}&lt;/b&gt;&lt;/li&gt;&lt;li&gt;Konto: &lt;b&gt;{6}&lt;/b&gt;&lt;/li&gt;&lt;li&gt;BIC: &lt;b&gt;{7}&lt;/b&gt;&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Oppgi den unike koden vi har laget for påmeldingen din, i betalingsmeldingen: &lt;b&gt;{8}&lt;/b&gt;. Du finner også koden i profilen din på nettstedet vårt.&lt;/p&gt;&lt;p&gt;Trenger du faktura, kan du kontakte oss på &lt;a href='mailto:info@eb-league.com'&gt;info@eb-league.com&lt;/a&gt;!&lt;/p&gt;&lt;p&gt;Bli også med på &lt;a href='https://discord.gg/bnTcpa9'&gt;Discord-serveren&lt;/a&gt; vår!&lt;/p&gt;&lt;p&gt;Hilsen Bellum Gens-teamet!&lt;/p&gt;&lt;a href='https://eb-league.com' target='_blank'&gt;https://eb-league.com&lt;/a&gt;</value>
+  </data>
+  <data name="BgeRegistration_Subject" xml:space="preserve">
+    <value>BGE: Påmelding mottatt</value>
+  </data>
+  <data name="BgeRegistration_Body" xml:space="preserve">
+    <value>&lt;p&gt;Hei {0},&lt;/p&gt;&lt;p&gt;Vi har mottatt påmeldingen din til {1}, med battle tag {2}.&lt;/p&gt;&lt;p&gt;Det blir innsjekking 2 timer før kampene starter. Husk å sjekke inn i tide!&lt;/p&gt;&lt;p&gt;Takk fra Bellum Gens-teamet, og GL HF!&lt;/p&gt;&lt;a href='https://bellumgens.com' target='_blank'&gt;https://bellumgens.com&lt;/a&gt;</value>
+  </data>
+  <data name="Checkin_Subject" xml:space="preserve">
+    <value>BGE: På tide å sjekke inn</value>
+  </data>
+  <data name="Checkin_Body" xml:space="preserve">
+    <value>&lt;p&gt;Hei {0},&lt;/p&gt;&lt;p&gt;Innsjekkingen for {1} er åpen. &lt;a href='{2}' target='_blank'&gt;Bruk denne lenken&lt;/a&gt; for å sjekke inn i løpet av den neste timen.&lt;/p&gt;&lt;p&gt;All kommunikasjon under kampene foregår på Discord-serveren vår. &lt;a href='https://discord.gg/bnTcpa9' target='_blank'&gt;Bli med oss der&lt;/a&gt;!&lt;/p&gt;&lt;p&gt;Takk fra Bellum Gens-teamet, og GL HF i kampene dine!&lt;/p&gt;&lt;a href='https://bellumgens.com' target='_blank'&gt;https://bellumgens.com&lt;/a&gt;</value>
+  </data>
+  <data name="Shop_SubjectCashOnDelivery" xml:space="preserve">
+    <value>Bestilling {0} er bekreftet</value>
+  </data>
+  <data name="Shop_SubjectPaid" xml:space="preserve">
+    <value>Bestilling {0} er betalt</value>
+  </data>
+  <data name="Shop_SubjectShipped" xml:space="preserve">
+    <value>Bestilling {0} er sendt</value>
+  </data>
+  <data name="Shop_Greeting" xml:space="preserve">
+    <value>Hei {0},</value>
+  </data>
+  <data name="Shop_ReceivedCashOnDelivery" xml:space="preserve">
+    <value>Vi har mottatt bestilling &lt;b&gt;{0}&lt;/b&gt;. Takk! Du betaler &lt;b&gt;{1}&lt;/b&gt; til budet ved levering.</value>
+  </data>
+  <data name="Shop_ReceivedPaid" xml:space="preserve">
+    <value>Vi har mottatt betalingen din for bestilling &lt;b&gt;{0}&lt;/b&gt;. Takk!</value>
+  </data>
+  <data name="Shop_EventPickup" xml:space="preserve">
+    <value>Du kan hente bestillingen din på vårt neste arrangement. Vi tar kontakt med deg med detaljene.</value>
+  </data>
+  <data name="Shop_CourierNotice" xml:space="preserve">
+    <value>Vi sender deg en ny e-post når bestillingen er overlevert til budet.</value>
+  </data>
+  <data name="Shop_Shipped" xml:space="preserve">
+    <value>Bestillingen din &lt;b&gt;{0}&lt;/b&gt; er overlevert til budet.</value>
+  </data>
+  <data name="Shop_TrackingNumber" xml:space="preserve">
+    <value>Sporingsnummer: &lt;b&gt;{0}&lt;/b&gt;</value>
+  </data>
+  <data name="Shop_CashOnDeliveryReminder" xml:space="preserve">
+    <value>Ha &lt;b&gt;{0}&lt;/b&gt; klart til budet, som tar imot betalingen ved levering.</value>
+  </data>
+  <data name="Shop_ShippingAddress" xml:space="preserve">
+    <value>Leveringsadresse:</value>
+  </data>
+  <data name="Shop_OrderDetails" xml:space="preserve">
+    <value>Bestillingsdetaljer:</value>
+  </data>
+  <data name="Shop_Subtotal" xml:space="preserve">
+    <value>Delsum:</value>
+  </data>
+  <data name="Shop_Discount" xml:space="preserve">
+    <value>Rabatt</value>
+  </data>
+  <data name="Shop_Shipping" xml:space="preserve">
+    <value>Frakt:</value>
+  </data>
+  <data name="Shop_FreeShipping" xml:space="preserve">
+    <value>Gratis frakt</value>
+  </data>
+  <data name="Shop_Total" xml:space="preserve">
+    <value>Totalt:</value>
+  </data>
+  <data name="Shop_ViewOrder" xml:space="preserve">
+    <value>Se bestillingen din</value>
+  </data>
+  <data name="Shop_SignOff" xml:space="preserve">
+    <value>Hilsen Bellum Gens-teamet!</value>
+  </data>
+  <data name="Push_TeamInvite" xml:space="preserve">
+    <value>Du har blitt invitert til å bli med i laget {0}</value>
+  </data>
+  <data name="Push_InviteAccepted" xml:space="preserve">
+    <value>{0} har godtatt invitasjonen din til {1}!</value>
+  </data>
+  <data name="Push_TeamApplication" xml:space="preserve">
+    <value>{0} har søkt om å bli med i {1}</value>
+  </data>
+  <data name="Push_ApplicationAccepted" xml:space="preserve">
+    <value>Du er tatt opp i laget {0}</value>
+  </data>
+  <data name="Push_StrategyComments" xml:space="preserve">
+    <value>Nye kommentarer til strategien din</value>
+  </data>
+  <data name="Push_Checkin" xml:space="preserve">
+    <value>På tide å sjekke inn</value>
+  </data>
+  <data name="Push_ViewTeam" xml:space="preserve">
+    <value>Se lag</value>
+  </data>
+  <data name="Push_ViewPlayer" xml:space="preserve">
+    <value>Se spiller</value>
+  </data>
+  <data name="Push_ViewComments" xml:space="preserve">
+    <value>Se kommentarer</value>
+  </data>
+  <data name="Push_CheckIn" xml:space="preserve">
+    <value>Sjekk inn</value>
+  </data>
+</root>

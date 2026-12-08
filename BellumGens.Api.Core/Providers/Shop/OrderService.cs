@@ -1,3 +1,4 @@
+using BellumGens.Api.Core.Localization;
 using BellumGens.Api.Core.Models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -65,7 +66,7 @@ namespace BellumGens.Api.Core.Providers
 			}
 			if (products.Any(p => p.StockQuantity < 0 || p.Variants.Any(v => v.StockQuantity < 0)))
 			{
-				throw new ShopValidationException("Not enough stock to fulfil the order.");
+				throw new ShopValidationException(ApiMessages.NotEnoughStock);
 			}
 			if (quote.PromoApplied)
 			{
@@ -124,7 +125,7 @@ namespace BellumGens.Api.Core.Providers
 			}
 			catch (DbUpdateConcurrencyException)
 			{
-				throw new ShopValidationException("Stock or the promo code changed while placing the order. Please try again.");
+				throw new ShopValidationException(ApiMessages.OrderChangedWhilePlacing);
 			}
 			if (replaced != null)
 			{
@@ -281,9 +282,9 @@ namespace BellumGens.Api.Core.Providers
 						order.Status = OrderStatus.Cancelled;
 						break;
 					case (_, OrderStatus.Refunded):
-						throw new ShopValidationException("Use the refund action to refund an order.");
+						throw new ShopValidationException(ApiMessages.UseRefundAction);
 					default:
-						throw new ShopValidationException($"An order cannot go from {order.Status} to {update.Status}.");
+						throw new ShopValidationException(ApiMessages.InvalidStatusTransition(order.Status.ToString(), update.Status.ToString()));
 				}
 			}
 
@@ -319,7 +320,7 @@ namespace BellumGens.Api.Core.Providers
 
 		public static string NormalizeLanguage(string language)
 		{
-			return language != null && language.StartsWith("bg", StringComparison.OrdinalIgnoreCase) ? "bg" : "en";
+			return SupportedLanguages.Normalize(language);
 		}
 
 		private async Task<List<Product>> LoadProductsAsync(IEnumerable<CartLineRequest> lines, CancellationToken cancellationToken)
@@ -361,7 +362,7 @@ namespace BellumGens.Api.Core.Providers
 				if (product == null || !product.Active)
 				{
 					quoteLine.ProductName = product?.Name;
-					quoteLine.Problem = "This product is no longer available.";
+					quoteLine.Problem = ApiMessages.ProductUnavailable;
 					continue;
 				}
 				quoteLine.ProductName = product.Name;
@@ -373,20 +374,20 @@ namespace BellumGens.Api.Core.Providers
 					variant = product.Variants.FirstOrDefault(v => v.Id == line.VariantId);
 					if (variant == null || !variant.Active)
 					{
-						quoteLine.Problem = "The selected option is no longer available.";
+						quoteLine.Problem = ApiMessages.OptionUnavailable;
 						continue;
 					}
 					quoteLine.VariantName = variant.Name;
 				}
 				else if (product.Variants.Count > 0)
 				{
-					quoteLine.Problem = "Please choose an option for this product.";
+					quoteLine.Problem = ApiMessages.OptionRequired;
 					continue;
 				}
 
 				if (line.Quantity < 1 || line.Quantity > settings.MaxQuantityPerLine)
 				{
-					quoteLine.Problem = $"Quantity must be between 1 and {settings.MaxQuantityPerLine}.";
+					quoteLine.Problem = ApiMessages.QuantityOutOfRange(settings.MaxQuantityPerLine);
 					continue;
 				}
 
@@ -396,7 +397,7 @@ namespace BellumGens.Api.Core.Providers
 				quoteLine.LineTotal = Round(quoteLine.UnitPrice * line.Quantity);
 				if (stock != null && stock < requested[line.VariantId ?? line.ProductId])
 				{
-					quoteLine.Problem = stock <= 0 ? "Sold out." : $"Only {stock} left in stock.";
+					quoteLine.Problem = stock <= 0 ? ApiMessages.SoldOut : ApiMessages.LowStock(stock.Value);
 				}
 			}
 
@@ -407,15 +408,15 @@ namespace BellumGens.Api.Core.Providers
 				Promo promo = await _db.PromoCodes.FindAsync(new object[] { result.PromoCode }, cancellationToken);
 				if (promo == null)
 				{
-					result.PromoProblem = "Promo code is invalid.";
+					result.PromoProblem = ApiMessages.PromoInvalid;
 				}
 				else if (!promo.IsUsable(now))
 				{
-					result.PromoProblem = "Promo code has expired.";
+					result.PromoProblem = ApiMessages.PromoExpired;
 				}
 				else if (promo.MinimumOrderTotal != null && result.Subtotal < promo.MinimumOrderTotal)
 				{
-					result.PromoProblem = $"Promo code requires a minimum order of {promo.MinimumOrderTotal:0.00} {result.Currency}.";
+					result.PromoProblem = ApiMessages.PromoMinimumOrder(promo.MinimumOrderTotal.Value, result.Currency);
 				}
 				else
 				{
@@ -430,7 +431,7 @@ namespace BellumGens.Api.Core.Providers
 					}
 					if (eligible <= 0)
 					{
-						result.PromoProblem = "Promo code does not apply to these products.";
+						result.PromoProblem = ApiMessages.PromoNotApplicable;
 					}
 					else
 					{

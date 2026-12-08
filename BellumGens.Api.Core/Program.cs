@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Globalization;
 using System.Threading.RateLimiting;
 #if SQLITE_PROVIDER
 using System.Linq;
@@ -6,11 +7,15 @@ using System.Security.Cryptography;
 using System.Text;
 #endif
 using BellumGens.Api.Core;
+using BellumGens.Api.Core.Localization;
 using BellumGens.Api.Core.Models;
 using BellumGens.Api.Core.Providers;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Localization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Infrastructure;
 using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -52,7 +57,8 @@ builder.Services.AddDbContext<BellumGensDbContext>(options =>
 
 builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options => options.SignIn.RequireConfirmedAccount = true)
 	.AddEntityFrameworkStores<BellumGensDbContext>()
-	.AddDefaultTokenProviders();
+	.AddDefaultTokenProviders()
+	.AddErrorDescriber<ApiIdentityErrorDescriber>();
 
 builder.Services.AddMemoryCache();
 builder.Services.AddSingleton<Dota2Cache>();
@@ -179,7 +185,18 @@ builder.Services.AddResponseCompression(options =>
 	];
 });
 
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+	.ConfigureApiBehaviorOptions(options =>
+	{
+		// Invalid models get the usual validation problem, with the code the client translates into its message.
+		options.InvalidModelStateResponseFactory = context =>
+		{
+			ProblemDetailsFactory factory = context.HttpContext.RequestServices.GetRequiredService<ProblemDetailsFactory>();
+			ValidationProblemDetails problem = factory.CreateValidationProblemDetails(context.HttpContext, context.ModelState);
+			problem.Extensions["code"] = ApiMessages.ValidationFailed.Code;
+			return new BadRequestObjectResult(problem);
+		};
+	});
 // builder.Services.AddOpenApiDocument();
 
 var app = builder.Build();
@@ -230,6 +247,17 @@ else
 						.AllowCredentials()
 						.WithOrigins(prodCors));
 }
+
+// The front end sends the language it is built in as Accept-Language. It picks the UI culture, which is the language
+// of the emails written during the request. The culture, which formats numbers and dates, stays the server's.
+CultureInfo serverCulture = CultureInfo.CurrentCulture;
+app.UseRequestLocalization(new RequestLocalizationOptions
+{
+	DefaultRequestCulture = new RequestCulture(serverCulture, CultureInfo.GetCultureInfo(SupportedLanguages.Default)),
+	SupportedCultures = [serverCulture],
+	SupportedUICultures = [.. SupportedLanguages.RequestCultures],
+	RequestCultureProviders = [new AcceptLanguageHeaderRequestCultureProvider()]
+});
 
 app.UseRouting();
 app.UseRateLimiter();

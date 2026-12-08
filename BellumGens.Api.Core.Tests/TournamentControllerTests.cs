@@ -6,6 +6,7 @@ using System.Text.Json;
 using System.Threading.Tasks;
 using BellumGens.Api.Controllers;
 using BellumGens.Api.Core;
+using BellumGens.Api.Core.Localization;
 using BellumGens.Api.Core.Models;
 using BellumGens.Api.Core.Providers;
 using Microsoft.AspNetCore.Authorization;
@@ -423,7 +424,7 @@ namespace BellumGens.Api.Core.Tests
 			var result = await controller.CreateTournament(tournament);
 
 			var badResult = Assert.IsType<BadRequestObjectResult>(result);
-			Assert.Equal("Invalid tournament", badResult.Value);
+			Assert.Equal("tournament.invalid", TestUtils.ProblemCode(badResult.Value));
 		}
 
 		[Fact]
@@ -664,7 +665,7 @@ namespace BellumGens.Api.Core.Tests
 			var result = await controller.WeeklyCheckin(appId, "abc12345");
 
 			var redirectResult = Assert.IsType<RedirectResult>(result);
-			Assert.Contains("Checkin successful", redirectResult.Url);
+			Assert.EndsWith("?message=tournament.checkedIn", redirectResult.Url);
 			var updated = dbContext.TournamentApplications.Find(appId);
 			Assert.Equal(TournamentApplicationState.Confirmed, updated!.State);
 		}
@@ -924,7 +925,9 @@ namespace BellumGens.Api.Core.Tests
 			});
 
 			var badResult = Assert.IsType<BadRequestObjectResult>(result);
-			Assert.Contains("player#1", badResult.Value as string);
+			var problem = Assert.IsType<ApiProblemDetails>(badResult.Value);
+			Assert.Equal("tournament.battleTagAlreadyRegistered", problem.Code);
+			Assert.Equal("player#1", problem.Params!["battleTag"]);
 			Assert.Single(dbContext.TournamentApplications);
 		}
 
@@ -1090,7 +1093,7 @@ namespace BellumGens.Api.Core.Tests
 			});
 
 			var badResult = Assert.IsType<BadRequestObjectResult>(result);
-			Assert.Equal("We couldn't validate your submission...", badResult.Value);
+			Assert.Equal("validationFailed", TestUtils.ProblemCode(badResult.Value));
 			Assert.Empty(dbContext.TournamentApplications);
 		}
 
@@ -1210,8 +1213,9 @@ namespace BellumGens.Api.Core.Tests
 			var result = await controller.ResetRegistrationsState(tournamentId);
 
 			var okResult = Assert.IsType<OkObjectResult>(result);
-			var message = okResult.Value!.GetType().GetProperty("message")!.GetValue(okResult.Value) as string;
-			Assert.Equal("2 registrations have been set to pending state.", message);
+			var message = Assert.IsType<ApiMessage>(okResult.Value);
+			Assert.Equal("tournament.registrationsReset", message.Code);
+			Assert.Equal(2, message.Params!["count"]);
 			Assert.Equal(TournamentApplicationState.Pending, dbContext.TournamentApplications.Find(confirmedId)!.State);
 			Assert.Equal(TournamentApplicationState.Pending, dbContext.TournamentApplications.Find(pendingId)!.State);
 			Assert.Equal(TournamentApplicationState.Banned, dbContext.TournamentApplications.Find(bannedId)!.State);
@@ -1239,8 +1243,9 @@ namespace BellumGens.Api.Core.Tests
 			var result = await controller.SendCheckinEmails(tournamentId);
 
 			var okResult = Assert.IsType<OkObjectResult>(result);
-			var message = okResult.Value!.GetType().GetProperty("message")!.GetValue(okResult.Value) as string;
-			Assert.Equal("2 emails sent", message);
+			var message = Assert.IsType<ApiMessage>(okResult.Value);
+			Assert.Equal("tournament.checkinEmailsSent", message.Code);
+			Assert.Equal(2, message.Params!["count"]);
 			mockUrl.Verify(u => u.Action(It.Is<UrlActionContext>(c => c.Action == "WeeklyCheckin" && c.Controller == "Tournament")), Times.Exactly(2));
 		}
 
@@ -1812,6 +1817,112 @@ namespace BellumGens.Api.Core.Tests
 
 		#region Registration hardening
 
+		#region Languages
+
+		[Fact]
+		public async Task Register_SavesTheRequestLanguage_AndWritesTheEmailInIt()
+		{
+			using var dbContext = TestUtils.CreateInMemoryDbContext();
+			var tournamentId = Guid.NewGuid();
+			dbContext.Tournaments.Add(new Tournament { ID = tournamentId, Name = "EBL", Active = true });
+			dbContext.SaveChanges();
+			SetupAuthUser("user1");
+			var controller = CreateAuthenticatedController(dbContext, "user1");
+
+			using (new TestUtils.UICultureScope("de-DE"))
+			{
+				await controller.Register(new TournamentApplication
+				{
+					TournamentId = tournamentId, Game = Game.StarCraft2, BattleNetId = "player#1", CompanyId = "<Acme>", Email = NoSendEmail
+				});
+			}
+
+			Assert.Equal("de", Assert.Single(dbContext.TournamentApplications).Language);
+			_mockEmailService.Verify(s => s.SendEmailAsync(NoSendEmail, "Deine Anmeldung ist eingegangen",
+				It.Is<string>(body => body.Contains("StarCraft-II-Liga, mit dem Battle-Tag player#1") && body.Contains("<b>&lt;Acme&gt;</b>"))), Times.Once);
+		}
+
+		[Fact]
+		public async Task RegisterForBGE_SavesTheRequestLanguage_AndWritesTheEmailInIt()
+		{
+			using var dbContext = TestUtils.CreateInMemoryDbContext();
+			var tournamentId = Guid.NewGuid();
+			dbContext.Tournaments.Add(new Tournament { ID = tournamentId, Name = "BGE Weekly", Active = true });
+			dbContext.SaveChanges();
+			SetupAuthUser("user1");
+			var controller = CreateAuthenticatedController(dbContext, "user1");
+
+			using (new TestUtils.UICultureScope("bg"))
+			{
+				await controller.RegisterForBGE(null, new TournamentApplication
+				{
+					TournamentId = tournamentId, Game = Game.StarCraft2, BattleNetId = "player#1", Email = NoSendEmail, Language = "fr"
+				});
+			}
+
+			Assert.Equal("bg", Assert.Single(dbContext.TournamentApplications).Language);
+			_mockEmailService.Verify(s => s.SendEmailAsync(NoSendEmail, "BGE: Регистрацията е получена", It.Is<string>(body => body.Contains("BGE Weekly"))), Times.Once);
+		}
+
+		[Fact]
+		public async Task RegisterForBGE_Update_KeepsTheLanguageOfTheRegistration()
+		{
+			using var dbContext = TestUtils.CreateInMemoryDbContext();
+			var tournamentId = Guid.NewGuid();
+			var appId = SeedRegistration(dbContext, tournamentId, "owner1");
+			dbContext.TournamentApplications.Find(appId)!.Language = "sv";
+			dbContext.SaveChanges();
+			SetupAuthUser("owner1");
+			var controller = CreateAuthenticatedController(dbContext, "owner1");
+
+			await controller.RegisterForBGE(tournamentId, new TournamentApplication
+			{
+				Id = appId, TournamentId = tournamentId, Game = Game.StarCraft2, BattleNetId = "new#2", Email = "a@b.com", Language = "ro"
+			});
+
+			Assert.Equal("sv", Assert.Single(dbContext.TournamentApplications).Language);
+		}
+
+		[Fact]
+		public async Task SendCheckinEmails_WritesEachEmailInTheLanguageOfItsRegistration()
+		{
+			using var dbContext = TestUtils.CreateInMemoryDbContext();
+			var tournamentId = Guid.NewGuid();
+			dbContext.Tournaments.Add(new Tournament { ID = tournamentId, Name = "BGE Weekly" });
+			dbContext.TournamentApplications.AddRange(
+				new TournamentApplication { TournamentId = tournamentId, Email = "bg@example.com", FirstName = "Иван", Hash = "hash0001", Language = "bg" },
+				new TournamentApplication { TournamentId = tournamentId, Email = "legacy@example.com", FirstName = "Old", Hash = "hash0002" });
+			dbContext.SaveChanges();
+			var controller = CreateAuthenticatedController(dbContext, "admin1");
+			var mockUrl = new Mock<IUrlHelper>();
+			mockUrl.SetupGet(u => u.ActionContext).Returns(controller.ControllerContext);
+			mockUrl.Setup(u => u.Action(It.IsAny<UrlActionContext>())).Returns("https://test/api/tournament/checkin?id=1&hash=x");
+			controller.Url = mockUrl.Object;
+
+			await controller.SendCheckinEmails(tournamentId);
+
+			_mockEmailService.Verify(s => s.SendEmailAsync("bg@example.com", "BGE: Време е за чекин",
+				It.Is<string>(body => body.Contains("Здравей, Иван") && body.Contains("href='https://test/api/tournament/checkin?id=1&amp;hash=x'"))), Times.Once);
+			_mockEmailService.Verify(s => s.SendEmailAsync("legacy@example.com", "BGE: Time to check in", It.IsAny<string>()), Times.Once);
+		}
+
+		[Fact]
+		public async Task WeeklyCheckin_RedirectsToTheSiteInTheLanguageOfTheRegistration()
+		{
+			using var dbContext = TestUtils.CreateInMemoryDbContext();
+			var appId = SeedRegistration(dbContext, Guid.NewGuid(), "u1");
+			dbContext.TournamentApplications.Find(appId)!.Language = "nl";
+			dbContext.SaveChanges();
+			var controller = CreateController(dbContext);
+			TestUtils.SetupControllerContext(controller, TestUtils.CreateUnauthenticatedUser());
+
+			var result = await controller.WeeklyCheckin(appId, "abc12345");
+
+			Assert.Equal(CORSConfig.returnOrigin + "/nl/?message=tournament.checkedIn", Assert.IsType<RedirectResult>(result).Url);
+		}
+
+		#endregion
+
 		private static Guid SeedRegistration(BellumGensDbContext dbContext, Guid tournamentId, string ownerId)
 		{
 			var appId = Guid.NewGuid();
@@ -2065,8 +2176,9 @@ namespace BellumGens.Api.Core.Tests
 			var result = await controller.SendCheckinEmails(tournamentId);
 
 			var okResult = Assert.IsType<OkObjectResult>(result);
-			var message = okResult.Value!.GetType().GetProperty("message")!.GetValue(okResult.Value) as string;
-			Assert.Equal("4 emails sent", message);
+			var message = Assert.IsType<ApiMessage>(okResult.Value);
+			Assert.Equal("tournament.checkinEmailsSent", message.Code);
+			Assert.Equal(4, message.Params!["count"]);
 			// Emails to NoSendEmail fail, but that must not stop the push notifications.
 			Assert.Equal(0, duplicates);
 			Assert.Equal(new[] { "u1", "u2", "u3" }, pushed.Keys.OrderBy(k => k).ToArray());
@@ -2107,7 +2219,7 @@ namespace BellumGens.Api.Core.Tests
 			var result = await controller.SendCheckinEmails(tournamentId);
 
 			var okResult = Assert.IsType<OkObjectResult>(result);
-			Assert.Equal("2 emails sent", okResult.Value!.GetType().GetProperty("message")!.GetValue(okResult.Value) as string);
+			Assert.Equal(2, Assert.IsType<ApiMessage>(okResult.Value).Params!["count"]);
 			Assert.Equal("u2", Assert.Single(notified));
 		}
 
@@ -2183,7 +2295,7 @@ namespace BellumGens.Api.Core.Tests
 			});
 
 			var badResult = Assert.IsType<BadRequestObjectResult>(result);
-			Assert.Equal("Tournament not found.", badResult.Value);
+			Assert.Equal("tournament.notFound", TestUtils.ProblemCode(badResult.Value));
 			Assert.Empty(dbContext.TournamentApplications);
 			Assert.Empty(dbContext.Companies);
 		}
@@ -2534,7 +2646,7 @@ namespace BellumGens.Api.Core.Tests
 			var result = await controller.CreateTournament(model);
 
 			var badRequest = Assert.IsType<BadRequestObjectResult>(result);
-			Assert.Contains(message, badRequest.Value?.ToString(), StringComparison.OrdinalIgnoreCase);
+			Assert.Contains(message, Assert.IsType<ApiProblemDetails>(badRequest.Value).Detail, StringComparison.OrdinalIgnoreCase);
 			Assert.Empty(dbContext.Tournaments);
 		}
 
@@ -2648,7 +2760,9 @@ namespace BellumGens.Api.Core.Tests
 			var result = await controller.CreateTournament(model);
 
 			var badRequest = Assert.IsType<BadRequestObjectResult>(result);
-			Assert.Contains("3 participants", badRequest.Value?.ToString());
+			var problem = Assert.IsType<ApiProblemDetails>(badRequest.Value);
+			Assert.Equal("tournament.overParticipantLimit", problem.Code);
+			Assert.Equal(3, problem.Params!["participants"]);
 		}
 
 		[Fact]
@@ -2820,7 +2934,7 @@ namespace BellumGens.Api.Core.Tests
 			var result = await controller.JoinTournament(new TournamentJoinViewModel { InviteCode = "ABCD2345" });
 
 			var badRequest = Assert.IsType<BadRequestObjectResult>(result);
-			Assert.Contains("full", badRequest.Value?.ToString());
+			Assert.Equal("tournament.full", TestUtils.ProblemCode(badRequest.Value));
 			Assert.Equal(2, dbContext.TournamentApplications.Count());
 		}
 
@@ -2855,7 +2969,7 @@ namespace BellumGens.Api.Core.Tests
 			var result = await controller.JoinTournament(new TournamentJoinViewModel { InviteCode = "ABCD2345" });
 
 			var badRequest = Assert.IsType<BadRequestObjectResult>(result);
-			Assert.Contains("no longer accepting", badRequest.Value?.ToString());
+			Assert.Equal("tournament.closed", TestUtils.ProblemCode(badRequest.Value));
 			Assert.Empty(dbContext.TournamentApplications);
 		}
 
@@ -2871,7 +2985,7 @@ namespace BellumGens.Api.Core.Tests
 			var result = await controller.JoinTournament(new TournamentJoinViewModel { InviteCode = "ABCD2345" });
 
 			var badRequest = Assert.IsType<BadRequestObjectResult>(result);
-			Assert.Contains("already joined", badRequest.Value?.ToString());
+			Assert.Equal("tournament.alreadyJoined", TestUtils.ProblemCode(badRequest.Value));
 			Assert.Single(dbContext.TournamentApplications);
 		}
 

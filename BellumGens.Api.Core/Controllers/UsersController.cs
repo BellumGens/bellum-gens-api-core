@@ -1,4 +1,5 @@
-﻿using BellumGens.Api.Core.Models;
+﻿using BellumGens.Api.Core.Localization;
+using BellumGens.Api.Core.Models;
 using BellumGens.Api.Core.Providers;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -87,13 +88,13 @@ namespace BellumGens.Api.Controllers
 		{
 			if (!Dota2Ids.TryGetAccountId(steamid, out _))
 			{
-				return BadRequest("Not a valid steam id.");
+				return BadRequest(ApiMessages.InvalidSteamId);
 			}
 
 			Dota2ProfileViewModel profile = await _steamService.GetDota2Profile(steamid);
 			if (profile == null)
 			{
-				return StatusCode(StatusCodes.Status502BadGateway, "Dota 2 stats could not be retrieved from Steam.");
+				return StatusCode(StatusCodes.Status502BadGateway, ApiMessages.Dota2StatsUnavailable);
 			}
 			return Ok(profile);
 		}
@@ -154,7 +155,7 @@ namespace BellumGens.Api.Controllers
 			catch (DbUpdateException e)
 			{
 				System.Diagnostics.Trace.TraceError($"User availability error: {e.Message}");
-				return BadRequest("Something went wrong... ");
+				return BadRequest(ApiMessages.Generic);
 			}
 			return Ok(newAvailability);
 		}
@@ -194,7 +195,7 @@ namespace BellumGens.Api.Controllers
 			catch (DbUpdateException e)
 			{
 				System.Diagnostics.Trace.TraceError($"User map pool error: {e.Message}");
-				return BadRequest("Something went wrong... ");
+				return BadRequest(ApiMessages.Generic);
 			}
 			return Ok(mapPool);
 		}
@@ -206,7 +207,7 @@ namespace BellumGens.Api.Controllers
 			CSGODetails details = await GetAuthUserCSGODetails();
 			if (details == null)
 			{
-				return BadRequest(SteamAccountRequiredMessage);
+				return BadRequest(ApiMessages.SteamAccountRequired);
 			}
 			details.PreferredPrimaryRole = id;
 			try
@@ -216,7 +217,7 @@ namespace BellumGens.Api.Controllers
 			catch (DbUpdateException e)
 			{
 				System.Diagnostics.Trace.TraceError($"User primary role error: {e.Message}");
-				return BadRequest("Something went wrong... ");
+				return BadRequest(ApiMessages.Generic);
 			}
 			return Ok(role);
 		}
@@ -228,7 +229,7 @@ namespace BellumGens.Api.Controllers
 			CSGODetails details = await GetAuthUserCSGODetails();
 			if (details == null)
 			{
-				return BadRequest(SteamAccountRequiredMessage);
+				return BadRequest(ApiMessages.SteamAccountRequired);
 			}
 			details.PreferredSecondaryRole = id;
 			try
@@ -238,7 +239,7 @@ namespace BellumGens.Api.Controllers
 			catch (DbUpdateException e)
 			{
 				System.Diagnostics.Trace.TraceError($"User secondary role error: {e.Message}");
-				return BadRequest("Something went wrong... ");
+				return BadRequest(ApiMessages.Generic);
 			}
 			return Ok(role);
 		}
@@ -260,7 +261,7 @@ namespace BellumGens.Api.Controllers
 			}
 			if (entity.InvitedUserId != user.Id)
 			{
-				return BadRequest("This invite was not sent to you...");
+				return BadRequest(ApiMessages.InviteNotForUser);
 			}
 			if (!await _dbContext.CSGOTeams.AnyAsync(t => t.TeamId == entity.TeamId))
 			{
@@ -285,7 +286,7 @@ namespace BellumGens.Api.Controllers
 			catch (DbUpdateException e)
 			{
 				System.Diagnostics.Trace.TraceError($"User team invite accept error: {e.Message}");
-				return BadRequest("Something went wrong...");
+				return BadRequest(ApiMessages.Generic);
 			}
 			await _dbContext.Entry(entity).Reference(i => i.Team).LoadAsync();
 			await _dbContext.Entry(entity).Reference(i => i.InvitedUser).LoadAsync();
@@ -312,7 +313,7 @@ namespace BellumGens.Api.Controllers
 			}
 			if (entity.InvitedUserId != user.Id)
 			{
-				return BadRequest("This invite was not sent to you...");
+				return BadRequest(ApiMessages.InviteNotForUser);
 			}
 
 			entity.State = NotificationState.Rejected;
@@ -323,12 +324,11 @@ namespace BellumGens.Api.Controllers
 			catch (DbUpdateException e)
 			{
 				System.Diagnostics.Trace.TraceError($"User team invite reject error: {e.Message}");
-				return BadRequest("Something went wrong... ");
+				return BadRequest(ApiMessages.Generic);
 			}
 			return Ok(entity);
 		}
 
-		private const string SteamAccountRequiredMessage = "You need to link a Steam account to set your CS:GO roles...";
 
 		/// <summary>
 		/// Lazy loading is disabled, so the CSGODetails navigation on the user returned by the

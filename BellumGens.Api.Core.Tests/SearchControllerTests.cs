@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using BellumGens.Api.Controllers;
+using BellumGens.Api.Core.Localization;
 using BellumGens.Api.Core.Models;
 using BellumGens.Api.Core.Providers;
 using Microsoft.AspNetCore.Identity;
@@ -184,7 +185,7 @@ namespace BellumGens.Api.Core.Tests
 			var result = await controller.SearchTeams(null, 1.0);
 
 			var badRequest = Assert.IsType<BadRequestObjectResult>(result);
-			Assert.Contains("sign in", badRequest.Value?.ToString(), StringComparison.OrdinalIgnoreCase);
+			Assert.Equal("search.signInRequired", TestUtils.ProblemCode(badRequest.Value));
 		}
 
 		[Fact]
@@ -250,7 +251,7 @@ namespace BellumGens.Api.Core.Tests
 			var result = await controller.SearchTeams(null, 2);
 
 			var badRequest = Assert.IsType<BadRequestObjectResult>(result);
-			Assert.Contains("availability", badRequest.Value?.ToString(), StringComparison.OrdinalIgnoreCase);
+			Assert.Equal("search.userAvailabilityRequired", TestUtils.ProblemCode(badRequest.Value));
 		}
 
 		[Fact]
@@ -376,7 +377,7 @@ namespace BellumGens.Api.Core.Tests
 			var result = await controller.SearchPlayers(null, 2, null);
 
 			var badRequest = Assert.IsType<BadRequestObjectResult>(result);
-			Assert.Contains("sign in", badRequest.Value?.ToString(), StringComparison.OrdinalIgnoreCase);
+			Assert.Equal("search.signInRequired", TestUtils.ProblemCode(badRequest.Value));
 		}
 
 		[Fact]
@@ -398,7 +399,7 @@ namespace BellumGens.Api.Core.Tests
 			var result = await controller.SearchPlayers(null, 2, null);
 
 			var badRequest = Assert.IsType<BadRequestObjectResult>(result);
-			Assert.Contains("availability", badRequest.Value?.ToString(), StringComparison.OrdinalIgnoreCase);
+			Assert.Equal("search.userAvailabilityRequired", TestUtils.ProblemCode(badRequest.Value));
 		}
 
 		[Fact]
@@ -631,7 +632,7 @@ namespace BellumGens.Api.Core.Tests
 			var result = await controller.SearchPlayers(null, 2, team.TeamId);
 
 			var badRequest = Assert.IsType<BadRequestObjectResult>(result);
-			Assert.Contains("practice schedule", badRequest.Value?.ToString(), StringComparison.OrdinalIgnoreCase);
+			Assert.Equal("search.teamScheduleRequired", TestUtils.ProblemCode(badRequest.Value));
 		}
 
 		[Fact]
