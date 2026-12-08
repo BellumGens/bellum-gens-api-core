@@ -42,7 +42,8 @@ namespace BellumGens.Api.Core.Providers
 
 		/// <summary>
 		/// Deletes an order with its items and payments. The stock of an order whose goods never left is released; a cancelled
-		/// order released it already, and shipped, delivered or refunded goods are gone.
+		/// order released it already, and shipped, delivered or refunded goods are gone. Throws <see cref="ShopValidationException"/>
+		/// for an order holding a completed online payment that was not refunded: the refund is issued from that payment.
 		/// </summary>
 		Task DeleteAsync(ShopOrder order, CancellationToken cancellationToken = default);
 

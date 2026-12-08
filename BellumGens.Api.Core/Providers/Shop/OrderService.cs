@@ -289,6 +289,11 @@ namespace BellumGens.Api.Core.Providers
 
 		public async Task DeleteAsync(ShopOrder order, CancellationToken cancellationToken = default)
 		{
+			// The refund is issued from the payment record, which goes with the order.
+			if (order.Status != OrderStatus.Refunded && await HasCompletedPaymentAsync(order, cancellationToken))
+			{
+				throw new ShopValidationException("The order holds a completed online payment. Refund it before deleting it.");
+			}
 			if (order.Status is OrderStatus.AwaitingPayment or OrderStatus.Paid or OrderStatus.Confirmed)
 			{
 				await ReleaseReservationsAsync(order, cancellationToken);

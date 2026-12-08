@@ -781,7 +781,7 @@ namespace BellumGens.Api.Core.Tests
 			db.Products.Add(umbrella);
 			var order = TestUtils.CreateShopOrder(status);
 			order.Items.Add(new OrderItem { ProductId = umbrella.Id, ProductName = umbrella.Name, UnitPrice = 15m, Quantity = 2, LineTotal = 30m });
-			order.Payments.Add(new Payment { OrderId = order.Id, ProviderOrderId = "rev_1", Amount = 36m, Status = PaymentStatus.Completed });
+			order.Payments.Add(new Payment { OrderId = order.Id, ProviderOrderId = "rev_1", Amount = 36m, Status = PaymentStatus.Failed });
 			db.ShopOrders.Add(order);
 			await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 			var service = TestUtils.CreateOrderService(db);
@@ -792,6 +792,32 @@ namespace BellumGens.Api.Core.Tests
 			Assert.Empty(db.OrderItems);
 			Assert.Empty(db.Payments);
 			Assert.Equal(stockAfter, umbrella.StockQuantity);
+		}
+
+		[Theory]
+		[InlineData(OrderStatus.Paid, false)]
+		[InlineData(OrderStatus.Cancelled, false)]
+		[InlineData(OrderStatus.Refunded, true)]
+		public async Task Delete_OrderHoldingACompletedPayment_OnlyOnceRefunded(OrderStatus status, bool deleted)
+		{
+			using var db = TestUtils.CreateInMemoryDbContext();
+			var order = TestUtils.CreateShopOrder(status);
+			order.Payments.Add(new Payment { OrderId = order.Id, ProviderOrderId = "rev_paid", Amount = 36m, Status = PaymentStatus.Completed });
+			db.ShopOrders.Add(order);
+			await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+			var service = TestUtils.CreateOrderService(db);
+
+			if (deleted)
+			{
+				await service.DeleteAsync(order, TestContext.Current.CancellationToken);
+			}
+			else
+			{
+				await Assert.ThrowsAsync<ShopValidationException>(() => service.DeleteAsync(order, TestContext.Current.CancellationToken));
+			}
+
+			Assert.Equal(deleted, !db.ShopOrders.Any());
+			Assert.Equal(deleted, !db.Payments.Any());
 		}
 
 		[Fact]

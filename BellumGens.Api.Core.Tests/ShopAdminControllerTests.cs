@@ -321,6 +321,21 @@ namespace BellumGens.Api.Core.Tests
 		}
 
 		[Fact]
+		public async Task DeleteOrder_PaidAndNotRefunded_ReturnsBadRequestAndKeepsIt()
+		{
+			using var db = TestUtils.CreateInMemoryDbContext();
+			var order = TestUtils.CreateShopOrder(OrderStatus.Paid);
+			order.Payments.Add(new Payment { OrderId = order.Id, ProviderOrderId = "rev_ok", Amount = 36m, Status = PaymentStatus.Completed });
+			db.ShopOrders.Add(order);
+			await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+			var controller = CreateController(db);
+
+			Assert.IsType<BadRequestObjectResult>(await controller.DeleteOrder(order.Id));
+
+			Assert.Single(db.ShopOrders);
+		}
+
+		[Fact]
 		public async Task RefundOrder_CallsProviderForTheCompletedPayment_AndMarksRefunded()
 		{
 			using var db = TestUtils.CreateInMemoryDbContext();

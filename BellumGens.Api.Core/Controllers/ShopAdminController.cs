@@ -373,6 +373,10 @@ namespace BellumGens.Api.Controllers
 			{
 				await _orders.DeleteAsync(order);
 			}
+			catch (ShopValidationException e)
+			{
+				return BadRequest(e.Message);
+			}
 			catch (DbUpdateConcurrencyException)
 			{
 				return Conflict("The order changed while it was being deleted. Reload it and try again.");
