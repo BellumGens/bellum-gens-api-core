@@ -27,8 +27,24 @@ namespace BellumGens.Api.Core.Providers
 		/// <summary>Cancels an unpaid order and releases its stock. No-op for any other status.</summary>
 		Task CancelAsync(ShopOrder order, string reason, CancellationToken cancellationToken = default);
 
-		/// <summary>Admin transition (ship, deliver, cancel). Throws <see cref="ShopValidationException"/> on an illegal transition.</summary>
+		/// <summary>
+		/// Admin status change. Releases the stock of an order that is cancelled and takes it again for one that is reinstated,
+		/// and emails the customer about the new status unless told not to. Throws <see cref="ShopValidationException"/> for
+		/// a status the order cannot take.
+		/// </summary>
 		Task<ShopOrder> UpdateStatusAsync(ShopOrder order, OrderStatusUpdate update, CancellationToken cancellationToken = default);
+
+		/// <summary>
+		/// Admin edit of the customer's details, the tracking number, the admin note and the status, saved together. A status
+		/// change follows the rules of <see cref="UpdateStatusAsync"/>. Throws <see cref="ShopValidationException"/>.
+		/// </summary>
+		Task<ShopOrder> UpdateAsync(ShopOrder order, OrderUpdate update, CancellationToken cancellationToken = default);
+
+		/// <summary>
+		/// Deletes an order with its items and payments. The stock of an order whose goods never left is released; a cancelled
+		/// order released it already, and shipped, delivered or refunded goods are gone.
+		/// </summary>
+		Task DeleteAsync(ShopOrder order, CancellationToken cancellationToken = default);
 
 		/// <summary>
 		/// Whether an expired unpaid order must still wait for its payment: the provider reports it as pending or
@@ -36,7 +52,7 @@ namespace BellumGens.Api.Core.Providers
 		/// </summary>
 		bool IsPaymentInProgress(ShopOrder order, PaymentStatus status, DateTimeOffset now);
 
-		/// <summary>Marks a paid order refunded after the provider accepted the refund.</summary>
+		/// <summary>Marks a paid order refunded after the provider accepted the refund, and tells the customer.</summary>
 		Task MarkRefundedAsync(ShopOrder order, CancellationToken cancellationToken = default);
 	}
 

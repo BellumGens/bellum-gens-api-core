@@ -238,7 +238,6 @@ namespace BellumGens.Api.Core.Providers
 
 		public async Task<ShopOrder> UpdateStatusAsync(ShopOrder order, OrderStatusUpdate update, CancellationToken cancellationToken = default)
 		{
-			DateTimeOffset now = DateTimeOffset.Now;
 			if (!string.IsNullOrWhiteSpace(update.TrackingNumber))
 			{
 				order.TrackingNumber = update.TrackingNumber.Trim();
@@ -247,52 +246,56 @@ namespace BellumGens.Api.Core.Providers
 			{
 				order.AdminNote = update.Note.Trim();
 			}
-
-			bool shipped = false;
-			bool cashOnDelivery = order.PaymentMethod == PaymentMethod.CashOnDelivery;
-			if (update.Status != order.Status)
-			{
-				switch ((order.Status, update.Status))
-				{
-					case (OrderStatus.Paid, OrderStatus.Shipped):
-					case (OrderStatus.Confirmed, OrderStatus.Shipped):
-						order.Status = OrderStatus.Shipped;
-						order.ShippedOn = now;
-						shipped = true;
-						break;
-					case (OrderStatus.Paid, OrderStatus.Delivered):
-					case (OrderStatus.Shipped, OrderStatus.Delivered):
-					case (OrderStatus.Confirmed, OrderStatus.Delivered):
-						order.Status = OrderStatus.Delivered;
-						if (cashOnDelivery)
-						{
-							// The courier collected the payment on delivery.
-							order.PaidOn ??= now;
-						}
-						break;
-					case (OrderStatus.AwaitingPayment, OrderStatus.Cancelled):
-					case (OrderStatus.Confirmed, OrderStatus.Cancelled):
-						await ReleaseReservationsAsync(order, cancellationToken);
-						order.Status = OrderStatus.Cancelled;
-						break;
-					case (OrderStatus.Shipped, OrderStatus.Cancelled) when cashOnDelivery:
-						// The customer refused the parcel and the courier returned it unpaid; its items are back in stock.
-						await ReleaseReservationsAsync(order, cancellationToken);
-						order.Status = OrderStatus.Cancelled;
-						break;
-					case (_, OrderStatus.Refunded):
-						throw new ShopValidationException("Use the refund action to refund an order.");
-					default:
-						throw new ShopValidationException($"An order cannot go from {order.Status} to {update.Status}.");
-				}
-			}
+			bool changed = await ChangeStatusAsync(order, update.Status, cancellationToken);
 
 			await _db.SaveChangesAsync(cancellationToken);
-			if (shipped)
+			if (changed && update.Notify)
 			{
-				await TrySendAsync(order, ShopEmailTemplates.OrderShipped(order, _options));
+				await NotifyStatusAsync(order);
 			}
 			return order;
+		}
+
+		public async Task<ShopOrder> UpdateAsync(ShopOrder order, OrderUpdate update, CancellationToken cancellationToken = default)
+		{
+			bool courier = order.DeliveryMethod == DeliveryMethod.Courier;
+			if (courier && (string.IsNullOrWhiteSpace(update.City) || string.IsNullOrWhiteSpace(update.StreetAddress) || string.IsNullOrWhiteSpace(update.PostalCode)))
+			{
+				throw new ShopValidationException("A courier delivery needs the city, the street address and the postal code.");
+			}
+
+			order.Email = update.Email.Trim();
+			order.FirstName = update.FirstName.Trim();
+			order.LastName = update.LastName.Trim();
+			order.PhoneNumber = update.PhoneNumber.Trim();
+			// An order picked up at an event has no delivery address.
+			if (courier)
+			{
+				order.City = update.City.Trim();
+				order.StreetAddress = update.StreetAddress.Trim();
+				order.PostalCode = update.PostalCode.Trim();
+			}
+			order.TrackingNumber = Clean(update.TrackingNumber);
+			order.AdminNote = Clean(update.AdminNote);
+			bool changed = await ChangeStatusAsync(order, update.Status, cancellationToken);
+
+			await _db.SaveChangesAsync(cancellationToken);
+			if (changed && update.Notify)
+			{
+				await NotifyStatusAsync(order);
+			}
+			return order;
+		}
+
+		public async Task DeleteAsync(ShopOrder order, CancellationToken cancellationToken = default)
+		{
+			if (order.Status is OrderStatus.AwaitingPayment or OrderStatus.Paid or OrderStatus.Confirmed)
+			{
+				await ReleaseReservationsAsync(order, cancellationToken);
+			}
+			// Its items and payments go with it.
+			_db.ShopOrders.Remove(order);
+			await _db.SaveChangesAsync(cancellationToken);
 		}
 
 		public bool IsPaymentInProgress(ShopOrder order, PaymentStatus status, DateTimeOffset now)
@@ -305,6 +308,7 @@ namespace BellumGens.Api.Core.Providers
 		{
 			order.Status = OrderStatus.Refunded;
 			await _db.SaveChangesAsync(cancellationToken);
+			await NotifyStatusAsync(order);
 		}
 
 		public static decimal Round(decimal amount)
@@ -453,6 +457,105 @@ namespace BellumGens.Api.Core.Providers
 			}
 			result.Total = Round(discounted + result.ShippingCost);
 			return result;
+		}
+
+		/// <summary>
+		/// Moves an order to the status an admin picked, keeping the stock right: a cancelled order releases what it held, and
+		/// a reinstated one takes it again. Returns false when the order already has that status. Refunds go through the
+		/// refund action, and only checkout puts an order in AwaitingPayment. An online order is Paid, a cash on delivery
+		/// one Confirmed. An order holding a completed online payment is refunded rather than cancelled, so the customer's
+		/// money is not kept for an order they will not get.
+		/// </summary>
+		private async Task<bool> ChangeStatusAsync(ShopOrder order, OrderStatus status, CancellationToken cancellationToken)
+		{
+			if (status == order.Status)
+			{
+				return false;
+			}
+			bool cashOnDelivery = order.PaymentMethod == PaymentMethod.CashOnDelivery;
+			if (status == OrderStatus.Refunded)
+			{
+				throw new ShopValidationException("Use the refund action to refund an order.");
+			}
+			if (order.Status == OrderStatus.Refunded
+				|| status == OrderStatus.AwaitingPayment
+				|| (status == OrderStatus.Paid && cashOnDelivery)
+				|| (status == OrderStatus.Confirmed && !cashOnDelivery))
+			{
+				throw new ShopValidationException($"An order cannot go from {order.Status} to {status}.");
+			}
+
+			if (status == OrderStatus.Cancelled)
+			{
+				if (await HasCompletedPaymentAsync(order, cancellationToken))
+				{
+					throw new ShopValidationException("The order was paid online. Refund it instead of cancelling it.");
+				}
+				await ReleaseReservationsAsync(order, cancellationToken);
+			}
+			else if (order.Status == OrderStatus.Cancelled && !await TryReserveAsync(order, cancellationToken))
+			{
+				throw new ShopValidationException("There is not enough stock left to reinstate the order.");
+			}
+
+			DateTimeOffset now = DateTimeOffset.Now;
+			if (cashOnDelivery && order.Status == OrderStatus.Delivered)
+			{
+				// The courier collects the payment on delivery, so an order taken back from Delivered is unpaid again.
+				order.PaidOn = null;
+			}
+			order.Status = status;
+			switch (status)
+			{
+				case OrderStatus.Paid:
+					order.PaidOn ??= now;
+					order.ShippedOn = null;
+					break;
+				case OrderStatus.Confirmed:
+					order.ShippedOn = null;
+					break;
+				case OrderStatus.Shipped:
+					order.ShippedOn = now;
+					break;
+				case OrderStatus.Delivered:
+					order.ShippedOn ??= now;
+					if (cashOnDelivery)
+					{
+						// The courier collected the payment on delivery.
+						order.PaidOn ??= now;
+					}
+					break;
+			}
+			return true;
+		}
+
+		/// <summary>Emails the customer about the order's current status.</summary>
+		private Task NotifyStatusAsync(ShopOrder order)
+		{
+			(string Subject, string Body)? email = order.Status switch
+			{
+				OrderStatus.Paid or OrderStatus.Confirmed => ShopEmailTemplates.OrderConfirmation(order, _options),
+				OrderStatus.Shipped => ShopEmailTemplates.OrderShipped(order, _options),
+				OrderStatus.Delivered => ShopEmailTemplates.OrderDelivered(order, _options),
+				OrderStatus.Cancelled => ShopEmailTemplates.OrderCancelled(order, _options),
+				OrderStatus.Refunded => ShopEmailTemplates.OrderRefunded(order, _options),
+				_ => null
+			};
+			return email == null ? Task.CompletedTask : TrySendAsync(order, email.Value);
+		}
+
+		private async Task<bool> HasCompletedPaymentAsync(ShopOrder order, CancellationToken cancellationToken)
+		{
+			if (!_db.Entry(order).Collection(o => o.Payments).IsLoaded)
+			{
+				await _db.Entry(order).Collection(o => o.Payments).LoadAsync(cancellationToken);
+			}
+			return order.Payments.Any(p => p.Status == PaymentStatus.Completed);
+		}
+
+		private static string Clean(string value)
+		{
+			return string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 		}
 
 		private async Task ReleaseReservationsAsync(ShopOrder order, CancellationToken cancellationToken)

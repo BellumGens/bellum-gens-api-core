@@ -236,15 +236,88 @@ namespace BellumGens.Api.Core.Tests
 		public async Task UpdateOrderStatus_IllegalTransition_ReturnsBadRequest()
 		{
 			using var db = TestUtils.CreateInMemoryDbContext();
-			var order = TestUtils.CreateShopOrder(OrderStatus.AwaitingPayment);
+			var order = TestUtils.CreateShopOrder(OrderStatus.Paid);
 			db.ShopOrders.Add(order);
 			await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 			var controller = CreateController(db);
 
-			var result = await controller.UpdateOrderStatus(order.Id, new OrderStatusUpdate { Status = OrderStatus.Shipped });
+			var result = await controller.UpdateOrderStatus(order.Id, new OrderStatusUpdate { Status = OrderStatus.AwaitingPayment });
 
 			Assert.IsType<BadRequestObjectResult>(result);
-			Assert.Equal(OrderStatus.AwaitingPayment, order.Status);
+			Assert.Equal(OrderStatus.Paid, order.Status);
+		}
+
+		[Fact]
+		public async Task UpdateOrder_SavesTheDetailsAndStatus_AndReturnsTheOrderWithItsItems()
+		{
+			using var db = TestUtils.CreateInMemoryDbContext();
+			var order = TestUtils.CreateShopOrder(OrderStatus.Paid);
+			order.Items.Add(new OrderItem { ProductId = Guid.NewGuid(), ProductName = "Umbrella", UnitPrice = 15m, Quantity = 2, LineTotal = 30m });
+			db.ShopOrders.Add(order);
+			await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+			var controller = CreateController(db);
+
+			var result = await controller.UpdateOrder(order.Id, new OrderUpdate
+			{
+				Email = "customer@example.com",
+				FirstName = "Ivan",
+				LastName = "Ivanov",
+				PhoneNumber = "888123456",
+				City = "Sofia",
+				StreetAddress = "bul. Vitosha 2",
+				PostalCode = "1000",
+				TrackingNumber = "ECONT-2",
+				Status = OrderStatus.Shipped
+			});
+
+			var saved = Assert.IsType<ShopOrder>(Assert.IsType<OkObjectResult>(result).Value);
+			Assert.Equal("Ivanov", saved.LastName);
+			Assert.Equal("bul. Vitosha 2", saved.StreetAddress);
+			Assert.Equal(OrderStatus.Shipped, saved.Status);
+			Assert.Single(saved.Items);
+			_email.Verify(m => m.SendEmailAsync("customer@example.com", It.IsAny<string>(), It.Is<string>(b => b.Contains("ECONT-2"))), Times.Once);
+		}
+
+		[Fact]
+		public async Task UpdateOrder_StatusTheOrderCannotTake_ReturnsBadRequest()
+		{
+			using var db = TestUtils.CreateInMemoryDbContext();
+			var order = TestUtils.CreateShopOrder(OrderStatus.Paid);
+			db.ShopOrders.Add(order);
+			await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+			var controller = CreateController(db);
+
+			var result = await controller.UpdateOrder(order.Id, new OrderUpdate
+			{
+				Email = order.Email, FirstName = order.FirstName, LastName = order.LastName, PhoneNumber = order.PhoneNumber,
+				City = order.City, StreetAddress = order.StreetAddress, PostalCode = "1000", Status = OrderStatus.Refunded
+			});
+
+			Assert.IsType<BadRequestObjectResult>(result);
+		}
+
+		[Fact]
+		public async Task UpdateOrder_Unknown_ReturnsNotFound()
+		{
+			using var db = TestUtils.CreateInMemoryDbContext();
+			var controller = CreateController(db);
+
+			Assert.IsType<NotFoundResult>(await controller.UpdateOrder(Guid.NewGuid(), new OrderUpdate { Status = OrderStatus.Paid }));
+		}
+
+		[Fact]
+		public async Task DeleteOrder_RemovesTheOrder()
+		{
+			using var db = TestUtils.CreateInMemoryDbContext();
+			var order = TestUtils.CreateShopOrder(OrderStatus.Cancelled);
+			db.ShopOrders.Add(order);
+			await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+			var controller = CreateController(db);
+
+			Assert.IsType<OkObjectResult>(await controller.DeleteOrder(order.Id));
+
+			Assert.Empty(db.ShopOrders);
+			Assert.IsType<NotFoundResult>(await controller.DeleteOrder(order.Id));
 		}
 
 		[Fact]

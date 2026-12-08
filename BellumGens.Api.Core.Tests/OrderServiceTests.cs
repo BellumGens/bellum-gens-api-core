@@ -515,21 +515,300 @@ namespace BellumGens.Api.Core.Tests
 		}
 
 		[Theory]
-		[InlineData(OrderStatus.AwaitingPayment, OrderStatus.Shipped)]
-		[InlineData(OrderStatus.Paid, OrderStatus.Cancelled)]
-		[InlineData(OrderStatus.Delivered, OrderStatus.Paid)]
-		[InlineData(OrderStatus.Paid, OrderStatus.Refunded)]
-		public async Task UpdateStatus_IllegalTransition_Throws(OrderStatus from, OrderStatus to)
+		[InlineData(OrderStatus.Paid, OrderStatus.Refunded, PaymentMethod.Revolut)]
+		[InlineData(OrderStatus.Refunded, OrderStatus.Paid, PaymentMethod.Revolut)]
+		[InlineData(OrderStatus.Paid, OrderStatus.AwaitingPayment, PaymentMethod.Revolut)]
+		[InlineData(OrderStatus.Cancelled, OrderStatus.AwaitingPayment, PaymentMethod.Revolut)]
+		[InlineData(OrderStatus.Paid, OrderStatus.Confirmed, PaymentMethod.Revolut)]
+		[InlineData(OrderStatus.Confirmed, OrderStatus.Paid, PaymentMethod.CashOnDelivery)]
+		public async Task UpdateStatus_IllegalTransition_Throws(OrderStatus from, OrderStatus to, PaymentMethod method)
 		{
 			using var db = TestUtils.CreateInMemoryDbContext();
 			var order = TestUtils.CreateShopOrder(from);
+			order.PaymentMethod = method;
 			db.ShopOrders.Add(order);
 			await db.SaveChangesAsync(TestContext.Current.CancellationToken);
-			var service = TestUtils.CreateOrderService(db);
+			var email = TestUtils.CreateMockEmailSender();
+			var service = TestUtils.CreateOrderService(db, email);
 
 			await Assert.ThrowsAsync<ShopValidationException>(() => service.UpdateStatusAsync(order, new OrderStatusUpdate { Status = to }, TestContext.Current.CancellationToken));
 
 			Assert.Equal(from, order.Status);
+			email.Verify(m => m.SendEmailAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()), Times.Never);
+		}
+
+		[Theory]
+		[InlineData(OrderStatus.AwaitingPayment, OrderStatus.Paid, "is confirmed")]
+		[InlineData(OrderStatus.Paid, OrderStatus.Delivered, "has been delivered")]
+		[InlineData(OrderStatus.Delivered, OrderStatus.Shipped, "has shipped")]
+		[InlineData(OrderStatus.AwaitingPayment, OrderStatus.Cancelled, "has been cancelled")]
+		public async Task UpdateStatus_EmailsTheCustomerAboutTheNewStatus(OrderStatus from, OrderStatus to, string subject)
+		{
+			using var db = TestUtils.CreateInMemoryDbContext();
+			var order = TestUtils.CreateShopOrder(from);
+			order.Language = "en";
+			db.ShopOrders.Add(order);
+			await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+			var email = TestUtils.CreateMockEmailSender();
+			var service = TestUtils.CreateOrderService(db, email);
+
+			await service.UpdateStatusAsync(order, new OrderStatusUpdate { Status = to }, TestContext.Current.CancellationToken);
+
+			Assert.Equal(to, order.Status);
+			email.Verify(m => m.SendEmailAsync("customer@example.com", It.Is<string>(s => s.Contains(subject)), It.IsAny<string>()), Times.Once);
+			email.VerifyNoOtherCalls();
+		}
+
+		[Fact]
+		public async Task UpdateStatus_WithoutNotify_ChangesTheStatusQuietly()
+		{
+			using var db = TestUtils.CreateInMemoryDbContext();
+			var order = TestUtils.CreateShopOrder(OrderStatus.Shipped);
+			db.ShopOrders.Add(order);
+			await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+			var email = TestUtils.CreateMockEmailSender();
+			var service = TestUtils.CreateOrderService(db, email);
+
+			await service.UpdateStatusAsync(order, new OrderStatusUpdate { Status = OrderStatus.Paid, Notify = false }, TestContext.Current.CancellationToken);
+
+			Assert.Equal(OrderStatus.Paid, order.Status);
+			// Taken back from Shipped, it has not left yet.
+			Assert.Null(order.ShippedOn);
+			email.Verify(m => m.SendEmailAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()), Times.Never);
+		}
+
+		[Fact]
+		public async Task UpdateStatus_SameStatus_SendsNothing()
+		{
+			using var db = TestUtils.CreateInMemoryDbContext();
+			var order = TestUtils.CreateShopOrder(OrderStatus.Shipped);
+			db.ShopOrders.Add(order);
+			await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+			var email = TestUtils.CreateMockEmailSender();
+			var service = TestUtils.CreateOrderService(db, email);
+
+			await service.UpdateStatusAsync(order, new OrderStatusUpdate { Status = OrderStatus.Shipped, TrackingNumber = "SPD7" }, TestContext.Current.CancellationToken);
+
+			Assert.Equal("SPD7", order.TrackingNumber);
+			email.Verify(m => m.SendEmailAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()), Times.Never);
+		}
+
+		[Fact]
+		public async Task UpdateStatus_ReinstatingACancelledOrder_TakesItsStockAgain()
+		{
+			using var db = TestUtils.CreateInMemoryDbContext();
+			var umbrella = TestUtils.CreateProduct("Umbrella", 15m, stock: 3);
+			db.Products.Add(umbrella);
+			var order = TestUtils.CreateShopOrder(OrderStatus.Cancelled);
+			order.PaymentMethod = PaymentMethod.CashOnDelivery;
+			order.Items.Add(new OrderItem { ProductId = umbrella.Id, ProductName = umbrella.Name, UnitPrice = 15m, Quantity = 2, LineTotal = 30m });
+			db.ShopOrders.Add(order);
+			await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+			var service = TestUtils.CreateOrderService(db);
+
+			await service.UpdateStatusAsync(order, new OrderStatusUpdate { Status = OrderStatus.Confirmed }, TestContext.Current.CancellationToken);
+
+			Assert.Equal(OrderStatus.Confirmed, order.Status);
+			Assert.Equal(1, umbrella.StockQuantity);
+		}
+
+		[Fact]
+		public async Task UpdateStatus_ReinstatingACancelledOrderWithoutStock_Throws()
+		{
+			using var db = TestUtils.CreateInMemoryDbContext();
+			var umbrella = TestUtils.CreateProduct("Umbrella", 15m, stock: 1);
+			db.Products.Add(umbrella);
+			var order = TestUtils.CreateShopOrder(OrderStatus.Cancelled);
+			order.Items.Add(new OrderItem { ProductId = umbrella.Id, ProductName = umbrella.Name, UnitPrice = 15m, Quantity = 2, LineTotal = 30m });
+			db.ShopOrders.Add(order);
+			await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+			var service = TestUtils.CreateOrderService(db);
+
+			await Assert.ThrowsAsync<ShopValidationException>(() => service.UpdateStatusAsync(order, new OrderStatusUpdate { Status = OrderStatus.Paid }, TestContext.Current.CancellationToken));
+
+			Assert.Equal(OrderStatus.Cancelled, order.Status);
+			Assert.Equal(1, umbrella.StockQuantity);
+		}
+
+		[Fact]
+		public async Task UpdateStatus_CashOnDeliveryTakenBackFromDelivered_IsUnpaidAgain()
+		{
+			using var db = TestUtils.CreateInMemoryDbContext();
+			var order = TestUtils.CreateShopOrder(OrderStatus.Delivered);
+			order.PaymentMethod = PaymentMethod.CashOnDelivery;
+			order.PaidOn = DateTimeOffset.Now;
+			db.ShopOrders.Add(order);
+			await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+			var service = TestUtils.CreateOrderService(db);
+
+			await service.UpdateStatusAsync(order, new OrderStatusUpdate { Status = OrderStatus.Shipped }, TestContext.Current.CancellationToken);
+
+			Assert.Equal(OrderStatus.Shipped, order.Status);
+			Assert.Null(order.PaidOn);
+		}
+
+		[Fact]
+		public async Task MarkRefunded_EmailsTheCustomer()
+		{
+			using var db = TestUtils.CreateInMemoryDbContext();
+			var order = TestUtils.CreateShopOrder(OrderStatus.Paid);
+			order.Language = "en";
+			db.ShopOrders.Add(order);
+			await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+			var email = TestUtils.CreateMockEmailSender();
+			var service = TestUtils.CreateOrderService(db, email);
+
+			await service.MarkRefundedAsync(order, TestContext.Current.CancellationToken);
+
+			Assert.Equal(OrderStatus.Refunded, order.Status);
+			email.Verify(m => m.SendEmailAsync("customer@example.com", It.Is<string>(s => s.Contains("refunded")), It.Is<string>(b => b.Contains("36.00 EUR"))), Times.Once);
+		}
+
+		private static OrderUpdate EditOf(ShopOrder order)
+		{
+			return new OrderUpdate
+			{
+				Email = order.Email,
+				FirstName = order.FirstName,
+				LastName = order.LastName,
+				PhoneNumber = order.PhoneNumber,
+				City = order.City,
+				StreetAddress = order.StreetAddress,
+				PostalCode = "1000",
+				TrackingNumber = order.TrackingNumber,
+				AdminNote = order.AdminNote,
+				Status = order.Status
+			};
+		}
+
+		[Fact]
+		public async Task Update_ChangesTheDetails_ClearsEmptyFields_AndDoesNotEmailWithoutAStatusChange()
+		{
+			using var db = TestUtils.CreateInMemoryDbContext();
+			var order = TestUtils.CreateShopOrder(OrderStatus.Paid);
+			order.TrackingNumber = "SPD1";
+			order.AdminNote = "Call first";
+			db.ShopOrders.Add(order);
+			await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+			var email = TestUtils.CreateMockEmailSender();
+			var service = TestUtils.CreateOrderService(db, email);
+			var update = EditOf(order);
+			update.Email = " new@example.com ";
+			update.FirstName = "Georgi";
+			update.City = "Plovdiv";
+			update.PostalCode = "4000";
+			update.TrackingNumber = " ";
+			update.AdminNote = null;
+
+			await service.UpdateAsync(order, update, TestContext.Current.CancellationToken);
+
+			Assert.Equal("new@example.com", order.Email);
+			Assert.Equal("Georgi", order.FirstName);
+			Assert.Equal("Plovdiv", order.City);
+			Assert.Equal("4000", order.PostalCode);
+			Assert.Null(order.TrackingNumber);
+			Assert.Null(order.AdminNote);
+			Assert.Equal(OrderStatus.Paid, order.Status);
+			email.Verify(m => m.SendEmailAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()), Times.Never);
+		}
+
+		[Fact]
+		public async Task Update_WithANewStatus_EmailsTheCustomerAtTheEditedAddress()
+		{
+			using var db = TestUtils.CreateInMemoryDbContext();
+			var order = TestUtils.CreateShopOrder(OrderStatus.Paid);
+			order.Language = "en";
+			db.ShopOrders.Add(order);
+			await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+			var email = TestUtils.CreateMockEmailSender();
+			var service = TestUtils.CreateOrderService(db, email);
+			var update = EditOf(order);
+			update.Email = "fixed@example.com";
+			update.TrackingNumber = "SPD42";
+			update.Status = OrderStatus.Shipped;
+
+			await service.UpdateAsync(order, update, TestContext.Current.CancellationToken);
+
+			Assert.Equal(OrderStatus.Shipped, order.Status);
+			email.Verify(m => m.SendEmailAsync("fixed@example.com", It.Is<string>(s => s.Contains("shipped")), It.Is<string>(b => b.Contains("SPD42"))), Times.Once);
+		}
+
+		[Fact]
+		public async Task Update_CourierOrderWithoutAnAddress_Throws()
+		{
+			using var db = TestUtils.CreateInMemoryDbContext();
+			var order = TestUtils.CreateShopOrder(OrderStatus.Paid);
+			db.ShopOrders.Add(order);
+			await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+			var service = TestUtils.CreateOrderService(db);
+			var update = EditOf(order);
+			update.StreetAddress = "  ";
+
+			await Assert.ThrowsAsync<ShopValidationException>(() => service.UpdateAsync(order, update, TestContext.Current.CancellationToken));
+
+			Assert.Equal("bul. Vitosha 1", order.StreetAddress);
+		}
+
+		[Fact]
+		public async Task Update_EventPickupOrder_KeepsNoAddress()
+		{
+			using var db = TestUtils.CreateInMemoryDbContext();
+			var order = TestUtils.CreateShopOrder(OrderStatus.Paid);
+			order.DeliveryMethod = DeliveryMethod.EventPickup;
+			order.City = null;
+			order.StreetAddress = null;
+			db.ShopOrders.Add(order);
+			await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+			var service = TestUtils.CreateOrderService(db);
+			var update = EditOf(order);
+			update.City = "Sofia";
+
+			await service.UpdateAsync(order, update, TestContext.Current.CancellationToken);
+
+			Assert.Null(order.City);
+			Assert.Null(order.PostalCode);
+		}
+
+		[Theory]
+		[InlineData(OrderStatus.Paid, 2)]
+		[InlineData(OrderStatus.AwaitingPayment, 2)]
+		[InlineData(OrderStatus.Shipped, 0)]
+		[InlineData(OrderStatus.Cancelled, 0)]
+		public async Task Delete_RemovesTheOrder_AndReleasesStockOnlyForGoodsThatNeverLeft(OrderStatus status, int stockAfter)
+		{
+			using var db = TestUtils.CreateInMemoryDbContext();
+			var umbrella = TestUtils.CreateProduct("Umbrella", 15m, stock: 0);
+			db.Products.Add(umbrella);
+			var order = TestUtils.CreateShopOrder(status);
+			order.Items.Add(new OrderItem { ProductId = umbrella.Id, ProductName = umbrella.Name, UnitPrice = 15m, Quantity = 2, LineTotal = 30m });
+			order.Payments.Add(new Payment { OrderId = order.Id, ProviderOrderId = "rev_1", Amount = 36m, Status = PaymentStatus.Completed });
+			db.ShopOrders.Add(order);
+			await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+			var service = TestUtils.CreateOrderService(db);
+
+			await service.DeleteAsync(order, TestContext.Current.CancellationToken);
+
+			Assert.Empty(db.ShopOrders);
+			Assert.Empty(db.OrderItems);
+			Assert.Empty(db.Payments);
+			Assert.Equal(stockAfter, umbrella.StockQuantity);
+		}
+
+		[Fact]
+		public void EmailTemplates_StatusChanges_UseOrderLanguage()
+		{
+			var order = TestUtils.CreateShopOrder(OrderStatus.Delivered);
+			var options = TestUtils.CreateShopOptions().Value;
+
+			order.Language = "bg";
+			Assert.Contains("доставена", ShopEmailTemplates.OrderDelivered(order, options).Subject);
+			Assert.Contains("отказана", ShopEmailTemplates.OrderCancelled(order, options).Subject);
+			Assert.Contains("възстановена", ShopEmailTemplates.OrderRefunded(order, options).Subject);
+			order.Language = "en";
+			Assert.Contains("delivered", ShopEmailTemplates.OrderDelivered(order, options).Subject);
+			Assert.Contains("cancelled", ShopEmailTemplates.OrderCancelled(order, options).Subject);
+			Assert.Contains("refunded", ShopEmailTemplates.OrderRefunded(order, options).Subject);
+			Assert.Contains("/en/shop/order/", ShopEmailTemplates.OrderCancelled(order, options).Body);
 		}
 
 		[Fact]
@@ -764,6 +1043,7 @@ namespace BellumGens.Api.Core.Tests
 		{
 			using var db = TestUtils.CreateInMemoryDbContext();
 			var order = TestUtils.CreateShopOrder(OrderStatus.Shipped);
+			order.Payments.Add(new Payment { OrderId = order.Id, ProviderOrderId = "rev_paid", Amount = 36m, Status = PaymentStatus.Completed });
 			db.ShopOrders.Add(order);
 			await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 			var service = TestUtils.CreateOrderService(db);
