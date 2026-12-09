@@ -36,14 +36,16 @@ namespace BellumGens.Api.Core.Providers
 
 		/// <summary>
 		/// Admin edit of the customer's details, the tracking number, the admin note and the status, saved together. A status
-		/// change follows the rules of <see cref="UpdateStatusAsync"/>. Throws <see cref="ShopValidationException"/>.
+		/// change follows the rules of <see cref="UpdateStatusAsync"/>; without a status the order keeps its current one.
+		/// Throws <see cref="ShopValidationException"/>.
 		/// </summary>
 		Task<ShopOrder> UpdateAsync(ShopOrder order, OrderUpdate update, CancellationToken cancellationToken = default);
 
 		/// <summary>
 		/// Deletes an order with its items and payments. The stock of an order whose goods never left is released; a cancelled
 		/// order released it already, and shipped, delivered or refunded goods are gone. Throws <see cref="ShopValidationException"/>
-		/// for an order holding a completed online payment that was not refunded: the refund is issued from that payment.
+		/// for an order holding a completed online payment that was not refunded, since the refund is issued from that payment,
+		/// and for an order awaiting payment whose payment is pending or authorised, since the customer may still be paying.
 		/// </summary>
 		Task DeleteAsync(ShopOrder order, CancellationToken cancellationToken = default);
 

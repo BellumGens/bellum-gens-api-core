@@ -302,6 +302,7 @@ namespace BellumGens.Api.Core.Models
 		[Required]
 		public OrderStatus Status { get; set; }
 
+		/// <summary>Kept as it is when null; an empty or blank value clears it.</summary>
 		public string TrackingNumber { get; set; }
 
 		[MaxLength(1000)]
@@ -351,9 +352,12 @@ namespace BellumGens.Api.Core.Models
 		[MaxLength(1000)]
 		public string AdminNote { get; set; }
 
-		[Required]
+		/// <summary>
+		/// The new status. Null when the admin did not change it, so a status the payment webhook or another admin set while
+		/// the edit was open is kept.
+		/// </summary>
 		[EnumDataType(typeof(OrderStatus))]
-		public OrderStatus Status { get; set; }
+		public OrderStatus? Status { get; set; }
 
 		/// <summary>Email the customer when the status changes.</summary>
 		public bool Notify { get; set; } = true;

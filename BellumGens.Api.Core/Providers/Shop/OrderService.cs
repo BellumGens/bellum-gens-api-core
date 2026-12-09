@@ -238,9 +238,10 @@ namespace BellumGens.Api.Core.Providers
 
 		public async Task<ShopOrder> UpdateStatusAsync(ShopOrder order, OrderStatusUpdate update, CancellationToken cancellationToken = default)
 		{
-			if (!string.IsNullOrWhiteSpace(update.TrackingNumber))
+			// The admin grid sends the tracking number its field shows, so an emptied field clears the saved one.
+			if (update.TrackingNumber != null)
 			{
-				order.TrackingNumber = update.TrackingNumber.Trim();
+				order.TrackingNumber = Clean(update.TrackingNumber);
 			}
 			if (!string.IsNullOrWhiteSpace(update.Note))
 			{
@@ -277,7 +278,8 @@ namespace BellumGens.Api.Core.Providers
 			}
 			order.TrackingNumber = Clean(update.TrackingNumber);
 			order.AdminNote = Clean(update.AdminNote);
-			bool changed = await ChangeStatusAsync(order, update.Status, cancellationToken);
+			// A status left out is kept as it is now, not as it was when the admin opened the edit.
+			bool changed = update.Status is OrderStatus status && await ChangeStatusAsync(order, status, cancellationToken);
 
 			await _db.SaveChangesAsync(cancellationToken);
 			if (changed && update.Notify)
@@ -293,6 +295,11 @@ namespace BellumGens.Api.Core.Providers
 			if (order.Status != OrderStatus.Refunded && await HasCompletedPaymentAsync(order, cancellationToken))
 			{
 				throw new ShopValidationException("The order holds a completed online payment. Refund it before deleting it.");
+			}
+			// A payment completed after the order is gone would take the customer's money with no order to refund it from.
+			if (await HasPaymentInProgressAsync(order, cancellationToken))
+			{
+				throw new ShopValidationException("The customer may still be paying for the order. Wait until it is paid or its payment window expires.");
 			}
 			if (order.Status is OrderStatus.AwaitingPayment or OrderStatus.Paid or OrderStatus.Confirmed)
 			{
@@ -469,7 +476,7 @@ namespace BellumGens.Api.Core.Providers
 		/// a reinstated one takes it again. Returns false when the order already has that status. Refunds go through the
 		/// refund action, and only checkout puts an order in AwaitingPayment. An online order is Paid, a cash on delivery
 		/// one Confirmed. An order holding a completed online payment is refunded rather than cancelled, so the customer's
-		/// money is not kept for an order they will not get.
+		/// money is not kept for an order they will not get, and one the customer may still be paying is not cancelled.
 		/// </summary>
 		private async Task<bool> ChangeStatusAsync(ShopOrder order, OrderStatus status, CancellationToken cancellationToken)
 		{
@@ -495,6 +502,11 @@ namespace BellumGens.Api.Core.Providers
 				if (await HasCompletedPaymentAsync(order, cancellationToken))
 				{
 					throw new ShopValidationException("The order was paid online. Refund it instead of cancelling it.");
+				}
+				// The payment sweep cancels it once the payment window expires, after checking the payment with the provider.
+				if (await HasPaymentInProgressAsync(order, cancellationToken))
+				{
+					throw new ShopValidationException("The customer may still be paying for the order. Wait until it is paid or its payment window expires.");
 				}
 				await ReleaseReservationsAsync(order, cancellationToken);
 			}
@@ -556,6 +568,20 @@ namespace BellumGens.Api.Core.Providers
 				await _db.Entry(order).Collection(o => o.Payments).LoadAsync(cancellationToken);
 			}
 			return order.Payments.Any(p => p.Status == PaymentStatus.Completed);
+		}
+
+		/// <summary>Whether the customer may still be paying for an order awaiting payment: its payment is pending or authorised.</summary>
+		private async Task<bool> HasPaymentInProgressAsync(ShopOrder order, CancellationToken cancellationToken)
+		{
+			if (order.Status != OrderStatus.AwaitingPayment)
+			{
+				return false;
+			}
+			if (!_db.Entry(order).Collection(o => o.Payments).IsLoaded)
+			{
+				await _db.Entry(order).Collection(o => o.Payments).LoadAsync(cancellationToken);
+			}
+			return order.Payments.Any(p => p.Status is PaymentStatus.Pending or PaymentStatus.Authorised);
 		}
 
 		private static string Clean(string value)

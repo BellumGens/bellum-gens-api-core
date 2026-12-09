@@ -820,6 +820,89 @@ namespace BellumGens.Api.Core.Tests
 			Assert.Equal(deleted, !db.Payments.Any());
 		}
 
+		[Theory]
+		[InlineData(OrderStatus.AwaitingPayment, PaymentStatus.Pending, false)]
+		[InlineData(OrderStatus.AwaitingPayment, PaymentStatus.Authorised, false)]
+		[InlineData(OrderStatus.Cancelled, PaymentStatus.Pending, true)]
+		public async Task Delete_OrderTheCustomerMayStillBePaying_OnlyOnceItsPaymentWindowCancelledIt(OrderStatus status, PaymentStatus payment, bool deleted)
+		{
+			using var db = TestUtils.CreateInMemoryDbContext();
+			var order = TestUtils.CreateShopOrder(status);
+			order.Payments.Add(new Payment { OrderId = order.Id, ProviderOrderId = "rev_open", Amount = 36m, Status = payment });
+			db.ShopOrders.Add(order);
+			await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+			var service = TestUtils.CreateOrderService(db);
+
+			if (deleted)
+			{
+				await service.DeleteAsync(order, TestContext.Current.CancellationToken);
+			}
+			else
+			{
+				await Assert.ThrowsAsync<ShopValidationException>(() => service.DeleteAsync(order, TestContext.Current.CancellationToken));
+			}
+
+			Assert.Equal(deleted, !db.ShopOrders.Any());
+		}
+
+		[Theory]
+		[InlineData(PaymentStatus.Pending)]
+		[InlineData(PaymentStatus.Authorised)]
+		public async Task UpdateStatus_OrderTheCustomerMayStillBePaying_CannotBeCancelled(PaymentStatus payment)
+		{
+			using var db = TestUtils.CreateInMemoryDbContext();
+			var order = TestUtils.CreateShopOrder(OrderStatus.AwaitingPayment);
+			order.Payments.Add(new Payment { OrderId = order.Id, ProviderOrderId = "rev_open", Amount = 36m, Status = payment });
+			db.ShopOrders.Add(order);
+			await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+			var service = TestUtils.CreateOrderService(db);
+
+			await Assert.ThrowsAsync<ShopValidationException>(() => service.UpdateStatusAsync(order, new OrderStatusUpdate { Status = OrderStatus.Cancelled }, TestContext.Current.CancellationToken));
+
+			Assert.Equal(OrderStatus.AwaitingPayment, order.Status);
+		}
+
+		[Fact]
+		public async Task Update_WithoutAStatus_KeepsTheOneSetSinceTheEditOpened()
+		{
+			using var db = TestUtils.CreateInMemoryDbContext();
+			var order = TestUtils.CreateShopOrder(OrderStatus.AwaitingPayment);
+			db.ShopOrders.Add(order);
+			await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+			var email = TestUtils.CreateMockEmailSender();
+			var service = TestUtils.CreateOrderService(db, email);
+			var update = EditOf(order);
+			update.Status = null;
+			update.PhoneNumber = "+359 888 654 321";
+			// The payment webhook marks it paid while the admin edits the phone number.
+			order.Status = OrderStatus.Paid;
+
+			await service.UpdateAsync(order, update, TestContext.Current.CancellationToken);
+
+			Assert.Equal(OrderStatus.Paid, order.Status);
+			Assert.Equal("+359 888 654 321", order.PhoneNumber);
+			email.Verify(m => m.SendEmailAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()), Times.Never);
+		}
+
+		[Theory]
+		[InlineData(null, "SPD1")]
+		[InlineData("", null)]
+		[InlineData("  ", null)]
+		[InlineData(" SPD2 ", "SPD2")]
+		public async Task UpdateStatus_TrackingNumber_KeptWhenNullAndClearedWhenEmpty(string sent, string expected)
+		{
+			using var db = TestUtils.CreateInMemoryDbContext();
+			var order = TestUtils.CreateShopOrder(OrderStatus.Paid);
+			order.TrackingNumber = "SPD1";
+			db.ShopOrders.Add(order);
+			await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+			var service = TestUtils.CreateOrderService(db);
+
+			await service.UpdateStatusAsync(order, new OrderStatusUpdate { Status = OrderStatus.Shipped, TrackingNumber = sent }, TestContext.Current.CancellationToken);
+
+			Assert.Equal(expected, order.TrackingNumber);
+		}
+
 		[Fact]
 		public void EmailTemplates_StatusChanges_UseOrderLanguage()
 		{
