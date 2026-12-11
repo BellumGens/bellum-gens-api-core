@@ -889,7 +889,7 @@ namespace BellumGens.Api.Core.Tests
 		[InlineData("", null)]
 		[InlineData("  ", null)]
 		[InlineData(" SPD2 ", "SPD2")]
-		public async Task UpdateStatus_TrackingNumber_KeptWhenNullAndClearedWhenEmpty(string sent, string expected)
+		public async Task UpdateStatus_TrackingNumber_KeptWhenNullAndClearedWhenEmpty(string? sent, string? expected)
 		{
 			using var db = TestUtils.CreateInMemoryDbContext();
 			var order = TestUtils.CreateShopOrder(OrderStatus.Paid);
