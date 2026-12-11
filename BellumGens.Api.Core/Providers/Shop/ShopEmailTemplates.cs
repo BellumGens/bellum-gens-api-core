@@ -78,6 +78,69 @@ namespace BellumGens.Api.Core.Providers
 			return (subject, body.ToString());
 		}
 
+		public static (string Subject, string Body) OrderDelivered(ShopOrder order, ShopOptions options)
+		{
+			bool bg = IsBulgarian(order);
+			string subject = bg
+				? $"Поръчка {order.OrderNumber} е доставена"
+				: $"Order {order.OrderNumber} has been delivered";
+
+			StringBuilder body = new();
+			body.Append(Greeting(order, bg));
+			body.Append(order.DeliveryMethod == DeliveryMethod.EventPickup
+				? (bg ? $"<p>Поръчка <b>{order.OrderNumber}</b> ви беше предадена.</p>"
+					  : $"<p>Order <b>{order.OrderNumber}</b> has been handed to you.</p>")
+				: (bg ? $"<p>Поръчка <b>{order.OrderNumber}</b> беше доставена.</p>"
+					  : $"<p>Order <b>{order.OrderNumber}</b> has been delivered.</p>"));
+			body.Append(bg
+				? "<p>Благодарим ви, че пазарувахте от нас! Надяваме се покупката да ви хареса.</p>"
+				: "<p>Thank you for shopping with us! We hope you enjoy your purchase.</p>");
+			AppendSummary(body, order, bg);
+			AppendFooter(body, order, options, bg);
+			return (subject, body.ToString());
+		}
+
+		public static (string Subject, string Body) OrderCancelled(ShopOrder order, ShopOptions options)
+		{
+			bool bg = IsBulgarian(order);
+			string subject = bg
+				? $"Поръчка {order.OrderNumber} е отказана"
+				: $"Order {order.OrderNumber} has been cancelled";
+
+			StringBuilder body = new();
+			body.Append(Greeting(order, bg));
+			body.Append(bg
+				? $"<p>Поръчка <b>{order.OrderNumber}</b> беше отказана и няма да бъде изпратена.</p>"
+				: $"<p>Order <b>{order.OrderNumber}</b> has been cancelled and will not be sent.</p>");
+			body.Append(bg
+				? "<p>Ако не сте очаквали това, моля, свържете се с нас.</p>"
+				: "<p>If you did not expect this, please contact us.</p>");
+			AppendSummary(body, order, bg);
+			AppendFooter(body, order, options, bg);
+			return (subject, body.ToString());
+		}
+
+		public static (string Subject, string Body) OrderRefunded(ShopOrder order, ShopOptions options)
+		{
+			bool bg = IsBulgarian(order);
+			string subject = bg
+				? $"Сумата за поръчка {order.OrderNumber} е възстановена"
+				: $"Order {order.OrderNumber} has been refunded";
+
+			StringBuilder body = new();
+			body.Append(Greeting(order, bg));
+			string total = Money(order.Total, order.Currency);
+			body.Append(bg
+				? $"<p>Възстановихме <b>{total}</b> за поръчка <b>{order.OrderNumber}</b> по картата, с която платихте.</p>"
+				: $"<p>We refunded <b>{total}</b> for order <b>{order.OrderNumber}</b> to the card you paid with.</p>");
+			body.Append(bg
+				? "<p>Може да минат няколко работни дни, докато сумата се появи в сметката ви.</p>"
+				: "<p>It can take a few business days for the amount to show on your statement.</p>");
+			AppendSummary(body, order, bg);
+			AppendFooter(body, order, options, bg);
+			return (subject, body.ToString());
+		}
+
 		private static string Greeting(ShopOrder order, bool bg)
 		{
 			string name = Encode($"{order.FirstName} {order.LastName}".Trim());

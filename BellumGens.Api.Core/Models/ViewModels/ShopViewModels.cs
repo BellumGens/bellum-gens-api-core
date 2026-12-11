@@ -302,10 +302,70 @@ namespace BellumGens.Api.Core.Models
 		[Required]
 		public OrderStatus Status { get; set; }
 
+		/// <summary>Kept as it is when null; an empty or blank value clears it.</summary>
 		public string TrackingNumber { get; set; }
 
 		[MaxLength(1000)]
 		public string Note { get; set; }
+
+		/// <summary>Email the customer about the new status. Off for an admin correcting a mistake.</summary>
+		public bool Notify { get; set; } = true;
+	}
+
+	/// <summary>
+	/// An admin's edit of an order: the customer's contact and delivery details, the tracking number, the admin note and
+	/// the status. The items and amounts stay as the customer ordered them. The address is required for courier delivery.
+	/// </summary>
+	public class OrderUpdate : IValidatableObject
+	{
+		[Required]
+		[EmailAddress]
+		[MaxLength(256)]
+		public string Email { get; set; }
+
+		[Required]
+		[MaxLength(100)]
+		public string FirstName { get; set; }
+
+		[Required]
+		[MaxLength(100)]
+		public string LastName { get; set; }
+
+		[Required]
+		[MaxLength(30)]
+		public string PhoneNumber { get; set; }
+
+		[MaxLength(100)]
+		public string City { get; set; }
+
+		[MaxLength(200)]
+		public string StreetAddress { get; set; }
+
+		[MaxLength(10)]
+		public string PostalCode { get; set; }
+
+		/// <summary>Cleared when empty.</summary>
+		[MaxLength(100)]
+		public string TrackingNumber { get; set; }
+
+		/// <summary>Cleared when empty.</summary>
+		[MaxLength(1000)]
+		public string AdminNote { get; set; }
+
+		/// <summary>
+		/// The new status. Null when the admin did not change it, so a status the payment webhook or another admin set while
+		/// the edit was open is kept.
+		/// </summary>
+		[EnumDataType(typeof(OrderStatus))]
+		public OrderStatus? Status { get; set; }
+
+		/// <summary>Email the customer when the status changes.</summary>
+		public bool Notify { get; set; } = true;
+
+		public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+		{
+			return ShippingAddressRequest.ValidateBulgarian(null, PostalCode);
+		}
 	}
 
 	public class ImageUploadRequest

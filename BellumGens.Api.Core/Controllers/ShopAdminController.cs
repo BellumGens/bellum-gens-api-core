@@ -333,6 +333,58 @@ namespace BellumGens.Api.Controllers
 			return Ok(order);
 		}
 
+		[HttpPut("orders/{id:guid}")]
+		public async Task<IActionResult> UpdateOrder(Guid id, OrderUpdate update)
+		{
+			if (!ModelState.IsValid)
+			{
+				return BadRequest(ModelState);
+			}
+			// The full order goes back to the admin grid, which replaces its row with it.
+			ShopOrder order = await _dbContext.ShopOrders.Include(o => o.Items).Include(o => o.Payments).FirstOrDefaultAsync(o => o.Id == id);
+			if (order == null)
+			{
+				return NotFound();
+			}
+			try
+			{
+				await _orders.UpdateAsync(order, update);
+			}
+			catch (ShopValidationException e)
+			{
+				return BadRequest(e.Message);
+			}
+			catch (DbUpdateConcurrencyException)
+			{
+				return Conflict("The order changed while it was being updated. Reload it and try again.");
+			}
+			return Ok(order);
+		}
+
+		[HttpDelete("orders/{id:guid}")]
+		public async Task<IActionResult> DeleteOrder(Guid id)
+		{
+			ShopOrder order = await _dbContext.ShopOrders.Include(o => o.Items).Include(o => o.Payments).FirstOrDefaultAsync(o => o.Id == id);
+			if (order == null)
+			{
+				return NotFound();
+			}
+			try
+			{
+				await _orders.DeleteAsync(order);
+			}
+			catch (ShopValidationException e)
+			{
+				return BadRequest(e.Message);
+			}
+			catch (DbUpdateConcurrencyException)
+			{
+				return Conflict("The order changed while it was being deleted. Reload it and try again.");
+			}
+			_logger.LogInformation("Order {OrderNumber} was deleted by {User}.", order.OrderNumber, User.GetResolvedUserId());
+			return Ok(new { id });
+		}
+
 		[HttpPost("orders/{id:guid}/refund")]
 		public async Task<IActionResult> RefundOrder(Guid id)
 		{
